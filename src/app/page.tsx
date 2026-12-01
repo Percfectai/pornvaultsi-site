@@ -38,13 +38,13 @@ export default function HomePage() {
               <h1 className="mt-4 text-3xl sm:text-5xl font-semibold tracking-tight text-white">
                 Your private library, synced with{" "}
                 <span className="bg-gradient-to-r from-rose-400 to-rose-600 bg-clip-text text-transparent">
-                  PerfectAI
+                  PercfectAI
                 </span>
                 .
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-zinc-400">
                 Sign in with the same username and password you created on
-                PerfectAI to view, organize, and download items saved to your
+                PercfectAI to view, organize, and download items saved to your
                 private library.
               </p>
             </div>

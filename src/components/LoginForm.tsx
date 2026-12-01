@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
-import { loginWithPerfectAI } from "@/lib/spicy-api";
+import { loginWithPercfectAI } from "@/lib/spicy-api";
 
 export function LoginForm() {
   const router = useRouter();
@@ -19,7 +19,7 @@ export function LoginForm() {
     setLoading(true);
 
     try {
-      await loginWithPerfectAI(username, password);
+      await loginWithPercfectAI(username, password);
       router.push("/library/");
     } catch (err) {
       const msg =
@@ -46,7 +46,7 @@ export function LoginForm() {
           Sign in to your Library
         </h1>
         <p className="mt-1.5 text-sm text-zinc-400">
-          Use your <span className="text-zinc-200 font-medium">PerfectAI</span>{" "}
+          Use your <span className="text-zinc-200 font-medium">PercfectAI</span>{" "}
           username and password to open your private library.
         </p>
       </div>

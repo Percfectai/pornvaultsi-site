@@ -1,6 +1,6 @@
 # Spicy API (`pornvault.SI`)
 
-Static frontend (hosted free on **GitHub Pages**) powered by a **Supabase Edge Function** (`spicy-api`) on your shared PerfectAI Supabase project (`fyxofxprzffcdgbkdyax`).
+Static frontend (hosted free on **GitHub Pages**) powered by a **Supabase Edge Function** (`spicy-api`) on your shared PercfectAI Supabase project (`fyxofxprzffcdgbkdyax`).
 
 ## Architecture
 
@@ -10,9 +10,9 @@ Static frontend (hosted free on **GitHub Pages**) powered by a **Supabase Edge F
   - Reads `public.users` (`username` + `password` hashes in `scrypt` or `pbkdf2` Werkzeug format).
   - Stores private library items in `public.private_library_items` and private files in bucket `private-library-media`.
 
-## Enable `LIBRARY_INGEST_SECRET` (for PerfectAI -> Spicy API auto-sync)
+## Enable `LIBRARY_INGEST_SECRET` (for PercfectAI -> Spicy API auto-sync)
 
-In **Supabase Dashboard &rarr; Edge Functions &rarr; Secrets**, add `LIBRARY_INGEST_SECRET` (any long random string) so your PerfectAI backend can call:
+In **Supabase Dashboard &rarr; Edge Functions &rarr; Secrets**, add `LIBRARY_INGEST_SECRET` (any long random string) so your PercfectAI backend can call:
 
 ```ts
 await fetch("https://fyxofxprzffcdgbkdyax.supabase.co/functions/v1/spicy-api/library/ingest", {
@@ -28,8 +28,8 @@ await fetch("https://fyxofxprzffcdgbkdyax.supabase.co/functions/v1/spicy-api/lib
     mediaType: "image",
     base64Data: "...",
     mimeType: "image/png",
-    collection: "PerfectAI Imports",
-    tags: ["perfectai"],
+    collection: "PercfectAI Imports",
+    tags: ["percfectai"],
   }),
 });
 ```

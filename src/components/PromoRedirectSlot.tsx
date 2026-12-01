@@ -9,14 +9,14 @@ export function PromoRedirectSlot() {
   const redirectUrl =
     process.env.NEXT_PUBLIC_REDIRECT_URL ||
     process.env.NEXT_PUBLIC_PERFECTAI_URL ||
-    "https://perfectai.com";
+    "https://percfectai.com";
 
   const headline =
-    process.env.NEXT_PUBLIC_AD_TITLE || "Need an account? Start on PerfectAI";
+    process.env.NEXT_PUBLIC_AD_TITLE || "Need an account? Start on PercfectAI";
   const description =
     process.env.NEXT_PUBLIC_AD_DESCRIPTION ||
-    "Account creation and verification happen on PerfectAI. Once registered, use your exact same username and password here to access your private library.";
-  const ctaLabel = process.env.NEXT_PUBLIC_AD_CTA || "Go to PerfectAI.com";
+    "Account creation and verification happen on PercfectAI. Once registered, use your exact same username and password here to access your private library.";
+  const ctaLabel = process.env.NEXT_PUBLIC_AD_CTA || "Go to percfectai.com";
 
   return (
     <div

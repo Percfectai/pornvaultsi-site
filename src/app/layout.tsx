@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "pornvault.SI — Spicy API Private Library",
   description:
-    "Sign in with your PerfectAI account to access and download your private media library.",
+    "Sign in with your PercfectAI account to access and download your private media library.",
   robots: {
     index: false,
     follow: false,

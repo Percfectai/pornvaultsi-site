@@ -23,7 +23,7 @@ export default function TermsPage() {
             </h2>
             <p className="mt-1.5">
               Access to pornvault.SI requires an active, age-verified account
-              registered through PerfectAI. You are responsible for maintaining
+              registered through PercfectAI. You are responsible for maintaining
               the confidentiality of your login credentials.
             </p>
           </section>

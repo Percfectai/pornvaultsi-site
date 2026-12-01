@@ -32,8 +32,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://fyxofxprzffcdgbkdyax.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_5o30X5hHJkjinb3hEl7xsQ_QbJqcFaD
           NEXT_PUBLIC_SPICY_API_URL: https://fyxofxprzffcdgbkdyax.supabase.co/functions/v1/spicy-api
-          NEXT_PUBLIC_PERFECTAI_URL: https://perfectai.com
-          NEXT_PUBLIC_REDIRECT_URL: https://perfectai.com
+          NEXT_PUBLIC_PERFECTAI_URL: https://percfectai.com
+          NEXT_PUBLIC_REDIRECT_URL: https://percfectai.com
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

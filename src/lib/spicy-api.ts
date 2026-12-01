@@ -74,7 +74,7 @@ async function apiRequest<T>(
   return data;
 }
 
-export async function loginWithPerfectAI(
+export async function loginWithPercfectAI(
   username: string,
   password: string
 ): Promise<StoredSession> {
