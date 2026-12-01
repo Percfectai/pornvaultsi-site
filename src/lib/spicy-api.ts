@@ -144,3 +144,18 @@ export async function getLibraryDownloadUrl(
   );
   return data.downloadUrl;
 }
+
+export async function changePassword(
+  token: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  await apiRequest<{ ok: boolean }>(
+    "/auth/change-password",
+    {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    },
+    token
+  );
+}

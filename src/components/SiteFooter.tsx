@@ -9,6 +9,20 @@ export function SiteFooter() {
           Library
         </p>
         <div className="flex items-center gap-5">
+          <a
+            href="https://percfectai.com/studios/support"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition hover:text-zinc-300"
+          >
+            Support
+          </a>
+          <a
+            href="mailto:support@percfectai.com"
+            className="transition hover:text-zinc-300"
+          >
+            Email
+          </a>
           <Link href="/terms" className="transition hover:text-zinc-300">
             Terms
           </Link>
