@@ -159,3 +159,67 @@ export async function changePassword(
     token
   );
 }
+
+// ---- Make video / Extend from the library --------------------------------
+// These go through the spicy-actions function, which checks the session and then asks
+// PercfectAI to price the creation or to hold the credits and start it.
+
+const ACTIONS_URL =
+  process.env.NEXT_PUBLIC_SPICY_ACTIONS_URL ||
+  SPICY_API_URL.replace(/\/spicy-api\/?$/, "/spicy-actions");
+
+export type CreateAction = "make_video" | "extend";
+
+export interface CreateSettings {
+  action: CreateAction;
+  item_id: string;
+  duration_seconds: number;
+  resolution: string;
+  prompt?: string;
+  aspect_ratio?: string;
+  seed?: number;
+  look?: string;
+  sound?: boolean;
+}
+
+export interface CreateQuote {
+  ok: boolean;
+  credits: number;
+  balance: number | null;
+  enough: boolean;
+  notes?: string[];
+}
+
+async function actionRequest<T>(
+  route: "/quote" | "/start",
+  token: string,
+  body: CreateSettings
+): Promise<T> {
+  const res = await fetch(`${ACTIONS_URL}${route}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (res.status === 401) clearStoredSession();
+  if (!res.ok) {
+    const err = new Error(data.error || `Request failed (${res.status})`) as Error & {
+      status?: number;
+    };
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+export function quoteCreation(token: string, s: CreateSettings) {
+  return actionRequest<CreateQuote>("/quote", token, s);
+}
+
+export function startCreation(token: string, s: CreateSettings) {
+  return actionRequest<{ ok: boolean }>("/start", token, s);
+}

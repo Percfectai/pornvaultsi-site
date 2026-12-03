@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Code2,
@@ -14,12 +14,16 @@ import {
   Lock,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
+import { CreateModal } from "@/components/CreateModal";
 import {
   deleteLibraryItem,
+  fetchLibraryItems,
   getLibraryDownloadUrl,
+  type CreateAction,
   saveLibraryUrl,
   SPICY_API_URL,
 } from "@/lib/spicy-api";
@@ -47,6 +51,30 @@ export function LibraryClient({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showApiInfo, setShowApiInfo] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [creating, setCreating] = useState<{
+    item: LibraryItemDTO;
+    action: CreateAction;
+  } | null>(null);
+  const [waiting, setWaiting] = useState(0);
+  const waitUntil = useRef(0);
+
+  // After a creation starts, look for the new file every few seconds (for up to 12 minutes).
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(async () => {
+      if (Date.now() > waitUntil.current) {
+        setWaiting(0);
+        return;
+      }
+      try {
+        const fresh = await fetchLibraryItems(token);
+        setItems(fresh);
+      } catch {
+        // keep trying until the time is up
+      }
+    }, 8000);
+    return () => clearInterval(t);
+  }, [waiting, token]);
 
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
@@ -85,6 +113,7 @@ export function LibraryClient({
   }, [items, search, typeFilter, collectionFilter]);
 
   async function handleDelete(id: string) {
+    if (!window.confirm("Delete this for good? This can't be undone.")) return;
     setDeletingId(id);
     try {
       await deleteLibraryItem(token, id);
@@ -543,6 +572,26 @@ export function LibraryClient({
                 </div>
               )}
 
+              <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCreating({
+                      item: selectedItem,
+                      action:
+                        selectedItem.media_type === "video" ? "extend" : "make_video",
+                    })
+                  }
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-950/40 hover:from-rose-500 hover:to-fuchsia-500"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {selectedItem.media_type === "video" ? "Extend" : "Make video"}
+                </button>
+                <p className="mt-2 text-center text-[11px] text-zinc-400">
+                  Uses credits from your PercfectAI account. You&apos;ll see the price first.
+                </p>
+              </div>
+
               <div className="flex items-center justify-between pt-1">
                 <button
                   type="button"
@@ -570,6 +619,19 @@ export function LibraryClient({
             </div>
           </div>
         </div>
+      )}
+
+      {creating && (
+        <CreateModal
+          item={creating.item}
+          action={creating.action}
+          token={token}
+          onClose={() => setCreating(null)}
+          onStarted={() => {
+            waitUntil.current = Date.now() + 12 * 60 * 1000;
+            setWaiting((n) => n + 1);
+          }}
+        />
       )}
 
       {showAddModal && (
