@@ -20,7 +20,7 @@ export function LoginForm() {
 
     try {
       await loginWithPercfectAI(username, password);
-      router.push("/library/");
+      router.push("/photos/");
     } catch (err) {
       const msg =
         err instanceof Error
