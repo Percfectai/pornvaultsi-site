@@ -19,7 +19,7 @@ const decoder = new TextDecoder();
 
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
@@ -84,6 +84,20 @@ async function userIdFromToken(auth: string | null): Promise<number | null> {
   }
 }
 
+// The token PercfectAI expects. Both sides hold the same Supabase service key, so each derives
+// this from it. The key itself is never sent anywhere. Nothing to set up by hand.
+async function vaultToken(): Promise<string> {
+  const explicit = Deno.env.get("VAULT_SHARED_SECRET") ?? "";
+  if (explicit) return explicit;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!serviceKey) return "";
+  const k = await crypto.subtle.importKey(
+    "raw", encoder.encode(serviceKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, encoder.encode("vault-actions-v1")));
+  return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 const ACTIONS: Record<string, string> = {
   make_video: "/api/spicy/vault-make-video",
   extend: "/api/spicy/vault-extend",
@@ -95,6 +109,18 @@ Deno.serve(async (req: Request) => {
   const path = new URL(req.url).pathname;
   const route = path.slice(path.indexOf("/spicy-actions") + "/spicy-actions".length) || "/";
   const ROUTES = ["/quote", "/start", "/balance", "/upload", "/generate-quote", "/generate", "/consent", "/task-status", "/price"];
+  if (req.method === "GET" && route === "/selftest") {
+    const t = await vaultToken();
+    const b0 = (Deno.env.get("PERCFECTAI_URL") ?? "https://percfectai.com").replace(/\/+$/, "");
+    try {
+      const r = await fetch(`${b0}/api/spicy/vault-ping`, {
+        method: "POST", headers: { "X-Vault-Secret": t }, signal: AbortSignal.timeout(15000),
+      });
+      return json({ ok: r.ok, status: r.status });
+    } catch {
+      return json({ ok: false, status: 0 });
+    }
+  }
   if (req.method !== "POST" || !ROUTES.includes(route)) {
     return json({ error: "Not found" }, 404);
   }
@@ -102,7 +128,7 @@ Deno.serve(async (req: Request) => {
   const userId = await userIdFromToken(req.headers.get("authorization"));
   if (userId === null) return json({ error: "Please sign in again." }, 401);
 
-  const secret = Deno.env.get("VAULT_SHARED_SECRET") ?? "";
+  const secret = await vaultToken();
   if (!secret) return json({ error: "This isn't available yet." }, 503);
   const base = (Deno.env.get("PERCFECTAI_URL") ?? "https://percfectai.com").replace(/\/+$/, "");
 
