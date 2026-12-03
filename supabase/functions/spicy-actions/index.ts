@@ -186,7 +186,7 @@ Deno.serve(async (req: Request) => {
     };
     if (g.seed !== undefined && g.seed !== null && g.seed !== "") body.seed = g.seed;
     if (typeof g.expand_prompt === "boolean") body.expand_prompt = g.expand_prompt;
-    if (typeof g.sound === "boolean") body.sound = g.sound;
+    if (typeof g.sound === "boolean" || g.sound === "on" || g.sound === "off") body.sound = g.sound;
     return forward("/api/spicy/vault-generate", asJson(body));
   }
 
@@ -207,7 +207,7 @@ Deno.serve(async (req: Request) => {
     quote_only: route === "/quote",
   };
   if (b.seed !== undefined && b.seed !== null && b.seed !== "") out.seed = b.seed;
-  if (typeof b.sound === "boolean") out.sound = b.sound;
+  if (typeof b.sound === "boolean" || b.sound === "on" || b.sound === "off") out.sound = b.sound;
 
   return forward(target, asJson(out));
 });
