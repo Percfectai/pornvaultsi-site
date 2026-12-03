@@ -1,0 +1,11 @@
+/* Vault top bar on the copied pages. The rest of the look is PercfectAI's own CSS. */
+.vault-logo{display:inline-flex;align-items:center;text-decoration:none;color:#fff;font-weight:800;font-size:1.2rem;letter-spacing:-.02em}
+.vault-logo b{color:#f43f5e}
+.vault-nav{display:flex;align-items:center;gap:4px;margin:0 auto 0 18px}
+.vault-nav a{color:#d8c9de;text-decoration:none;font-weight:700;font-size:.92rem;padding:7px 13px;border-radius:999px;transition:.15s}
+.vault-nav a:hover{color:#fff;background:rgba(244,63,94,.14)}
+.vault-nav a.on{color:#fff;background:rgba(244,63,94,.28)}
+@media(max-width:640px){.vault-nav{margin-left:6px;gap:0}.vault-nav a{padding:6px 8px;font-size:.8rem}.vault-logo{font-size:1rem}}
+/* Spicy only here: no Normal/Spicy switch, no Extend panel (Extend lives in the Library), no vault notes. */
+.pf-mode,#pfModeNote,#vid-extend,.pf-vault,.pf-ref-note.pf-vault{display:none!important}
+.user-lib-fab,#user-lib-fab,.pf-frame-lib,.videos-extend-break,#vid-lib-open-btn{display:none!important}

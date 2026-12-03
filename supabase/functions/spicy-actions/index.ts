@@ -3,10 +3,16 @@
 // PercfectAI (which owns the credits) to price it or to hold the credits and start it.
 // The shared secret lives only here, never in the browser.
 //
-// POST /quote  -> price + balance, nothing held
-// POST /start  -> PercfectAI checks the balance, holds the credits, starts the creation
-// Body: { action: "make_video" | "extend", item_id, duration_seconds, resolution,
-//         prompt?, aspect_ratio?, seed?, look?, sound? }
+// POST /quote, /start   Make video / Extend from a library item
+//   Body: { action: "make_video" | "extend", item_id, duration_seconds, resolution,
+//           prompt?, aspect_ratio?, seed?, look?, sound? }
+// POST /balance          the person's current credits (for the header)
+// POST /consent, /task-status, /price   the Spicy terms, creation progress, live prices
+// POST /upload           multipart: kind (image|audio|video) + file -> private link
+// POST /generate-quote, /generate   Photos / Videos page creations
+//   Body: { kind: "image_spicy" | "video_spicy", prompt, image_urls?, aspect_ratio, style, seed,
+//           expand_prompt, image_size, duration_seconds, resolution, look, sound,
+//           last_image_url, reference_audio_urls }
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -88,7 +94,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const path = new URL(req.url).pathname;
   const route = path.slice(path.indexOf("/spicy-actions") + "/spicy-actions".length) || "/";
-  if (req.method !== "POST" || (route !== "/quote" && route !== "/start")) {
+  const ROUTES = ["/quote", "/start", "/balance", "/upload", "/generate-quote", "/generate", "/consent", "/task-status", "/price"];
+  if (req.method !== "POST" || !ROUTES.includes(route)) {
     return json({ error: "Not found" }, 404);
   }
 
@@ -97,6 +104,91 @@ Deno.serve(async (req: Request) => {
 
   const secret = Deno.env.get("VAULT_SHARED_SECRET") ?? "";
   if (!secret) return json({ error: "This isn't available yet." }, 503);
+  const base = (Deno.env.get("PERCFECTAI_URL") ?? "https://percfectai.com").replace(/\/+$/, "");
+
+  async function forward(target: string, init: RequestInit): Promise<Response> {
+    try {
+      const res = await fetch(base + target, {
+        ...init,
+        method: "POST",
+        headers: { ...(init.headers as Record<string, string>), "X-Vault-Secret": secret },
+        signal: AbortSignal.timeout(50000),
+      });
+      const data = await res.json().catch(() => ({ error: "Please try again." }));
+      return json(data, res.status);
+    } catch {
+      return json({ error: "Couldn't reach PercfectAI. You were not charged. Please try again." }, 502);
+    }
+  }
+  const asJson = (o: unknown): RequestInit => ({
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(o),
+  });
+
+  if (route === "/consent" || route === "/task-status" || route === "/price") {
+    const x = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    if (route === "/consent") {
+      return forward("/api/spicy/vault-consent", asJson({ user_id: userId, accept: x?.accept === true }));
+    }
+    if (route === "/task-status") {
+      return forward("/api/spicy/vault-task-status", asJson({ user_id: userId, task_id: String(x?.task_id ?? "").slice(0, 80) }));
+    }
+    // Prices are public numbers on PercfectAI. Only plain query characters go through.
+    const q = String(x?.query ?? "").replace(/^\?/, "");
+    if (!/^[A-Za-z0-9_=&.%:-]{0,300}$/.test(q)) return json({ error: "Missing details." }, 400);
+    try {
+      const res = await fetch(`${base}/api/price?${q}`, { signal: AbortSignal.timeout(15000) });
+      return json(await res.json().catch(() => ({ ok: false })), res.status);
+    } catch {
+      return json({ ok: false }, 502);
+    }
+  }
+
+  if (route === "/balance") {
+    return forward("/api/spicy/vault-balance", asJson({ user_id: userId }));
+  }
+
+  if (route === "/upload") {
+    const form = await req.formData().catch(() => null);
+    const file = form?.get("file");
+    const kind = String(form?.get("kind") ?? "");
+    if (!form || !(file instanceof File) || !["image", "audio", "video"].includes(kind)) {
+      return json({ error: "Choose a file first." }, 400);
+    }
+    const out = new FormData();
+    out.set("user_id", String(userId));
+    out.set("kind", kind);
+    out.set("file", file, file.name);
+    return forward("/api/spicy/vault-upload", { body: out });
+  }
+
+  if (route === "/generate" || route === "/generate-quote") {
+    const g = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const kind = String(g?.kind ?? "");
+    if (!g || !["image_spicy", "video_spicy"].includes(kind)) return json({ error: "Missing details." }, 400);
+    const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
+    const urls = (v: unknown, n: number) =>
+      Array.isArray(v) ? v.filter((u): u is string => typeof u === "string" && u.startsWith("https://")).slice(0, n) : [];
+    const body: Record<string, unknown> = {
+      user_id: userId,
+      kind,
+      quote_only: route === "/generate-quote",
+      prompt: str(g.prompt, 4000),
+      image_urls: urls(g.image_urls, 5),
+      aspect_ratio: str(g.aspect_ratio, 8),
+      style: str(g.style, 40),
+      image_size: str(g.image_size, 4),
+      duration_seconds: Number(g.duration_seconds) || 6,
+      resolution: str(g.resolution, 8),
+      look: str(g.look, 40),
+      last_image_url: urls([g.last_image_url], 1)[0] ?? "",
+      reference_audio_urls: urls(g.reference_audio_urls, 3),
+    };
+    if (g.seed !== undefined && g.seed !== null && g.seed !== "") body.seed = g.seed;
+    if (typeof g.expand_prompt === "boolean") body.expand_prompt = g.expand_prompt;
+    if (typeof g.sound === "boolean") body.sound = g.sound;
+    return forward("/api/spicy/vault-generate", asJson(body));
+  }
 
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const target = ACTIONS[String(b?.action ?? "")];
@@ -117,17 +209,5 @@ Deno.serve(async (req: Request) => {
   if (b.seed !== undefined && b.seed !== null && b.seed !== "") out.seed = b.seed;
   if (typeof b.sound === "boolean") out.sound = b.sound;
 
-  const base = (Deno.env.get("PERCFECTAI_URL") ?? "https://percfectai.com").replace(/\/+$/, "");
-  try {
-    const res = await fetch(base + target, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Vault-Secret": secret },
-      body: JSON.stringify(out),
-      signal: AbortSignal.timeout(50000),
-    });
-    const data = await res.json().catch(() => ({ error: "Please try again." }));
-    return json(data, res.status);
-  } catch {
-    return json({ error: "Couldn't reach PercfectAI. You were not charged. Please try again." }, 502);
-  }
+  return forward(target, asJson(out));
 });

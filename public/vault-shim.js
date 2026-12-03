@@ -1,0 +1,76 @@
+// Runs before the copied PercfectAI page. The page is the same front end; this sends the calls
+// it makes to PercfectAI's functions through the vault backend (spicy-actions), signed in with
+// the person's vault session. Credits, prices, tasks and consent all come from PercfectAI.
+(function () {
+  'use strict';
+  var BASE = 'https://fyxofxprzffcdgbkdyax.supabase.co/functions/v1/spicy-actions';
+  var KEY = 'sb_publishable_5o30X5hHJkjinb3hEl7xsQ_QbJqcFaD';
+  var SESSION = 'spicy_api_session_v1';
+  var realFetch = window.fetch.bind(window);
+
+  function token() {
+    try { var s = JSON.parse(localStorage.getItem(SESSION) || 'null'); return s && s.token || ''; } catch (e) { return ''; }
+  }
+  if (!token()) { location.replace('/'); return; }
+  try { localStorage.setItem('pf_mode', 'spicy'); } catch (e) {}
+
+  function call(route, body) {
+    var h = { apikey: KEY, Authorization: 'Bearer ' + token() };
+    var init = { method: 'POST', headers: h };
+    if (body instanceof FormData) init.body = body;
+    else { h['Content-Type'] = 'application/json'; init.body = JSON.stringify(body || {}); }
+    return realFetch(BASE + route, init).then(function (r) {
+      if (r.status === 401) { try { localStorage.removeItem(SESSION); } catch (e) {} location.replace('/'); }
+      return r;
+    });
+  }
+  function jsonRes(obj, status) {
+    return new Response(JSON.stringify(obj), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  function bodyJson(init) { try { return JSON.parse((init && init.body) || '{}'); } catch (e) { return {}; } }
+
+  window.pfVaultCredits = function () {
+    return call('/balance', {}).then(function (r) { return r.json(); }).then(function (d) {
+      var el = document.getElementById('pfCredits');
+      if (el && d && typeof d.balance === 'number') el.textContent = d.balance.toLocaleString();
+      return d;
+    }).catch(function () {});
+  };
+
+  window.fetch = function (input, init) {
+    var raw = typeof input === 'string' ? input : (input && input.url) || '';
+    var u;
+    try { u = new URL(raw, location.href); } catch (e) { return realFetch(input, init); }
+    if (u.origin !== location.origin) return realFetch(input, init);
+    var p = u.pathname, method = ((init && init.method) || 'GET').toUpperCase();
+
+    if (p === '/api/price') return call('/price', { query: u.search.replace(/^\?/, '') });
+    if (p === '/api/spicy/consent') return call('/consent', method === 'POST' ? { accept: true } : {});
+    if (p === '/api/spicy/upload-ref') return call('/upload', init.body);
+    if (p === '/percfectstudios/generate-spicy') {
+      var b = bodyJson(init);
+      if (b.kind === 'extend_spicy') return Promise.resolve(jsonRes({ ok: false, error: 'To extend a video, open it in your Library and press Extend.' }, 400));
+      return call('/generate', b).then(function (r) { setTimeout(window.pfVaultCredits, 1500); return r; });
+    }
+    var m = p.match(/^\/api\/spicy\/task-status\/(.+)$/);
+    if (m) return call('/task-status', { task_id: decodeURIComponent(m[1]) }).then(function (r) { setTimeout(window.pfVaultCredits, 500); return r; });
+    if (p === '/api/user-credits') {
+      return call('/balance', {}).then(function (r) { return r.json(); })
+        .then(function (d) { return jsonRes({ credits: d.balance || 0, picture_credits: d.balance || 0, video_credits: d.balance || 0 }); })
+        .catch(function () { return jsonRes({ credits: 0 }); });
+    }
+    // Everything else that belongs to the PercfectAI site (library, share, auth...) is not here.
+    if (/^\/(percfectstudios|api|auth|share|studios)\//.test(p)) return Promise.resolve(jsonRes({ ok: false, error: 'Not available here.' }, 404));
+    return realFetch(input, init);
+  };
+
+  // Coming back from the credits tab: show the new balance straight away.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) window.pfVaultCredits(); });
+  window.addEventListener('focus', function () { window.pfVaultCredits(); });
+  setInterval(function () { if (!document.hidden) window.pfVaultCredits(); }, 30000);
+  document.addEventListener('DOMContentLoaded', function () {
+    window.pfVaultCredits();
+    var path = location.pathname.replace(/\/+$/, '').split('/').pop();
+    document.querySelectorAll('.vault-nav a').forEach(function (a) { if (a.getAttribute('data-nav') === path) a.classList.add('on'); });
+  });
+})();

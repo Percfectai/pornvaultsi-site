@@ -14,7 +14,7 @@ export default function HomePage() {
 
   useEffect(() => {
     if (getStoredSession()) {
-      router.replace("/library/");
+      router.replace("/photos/");
     }
   }, [router]);
 

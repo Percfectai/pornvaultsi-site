@@ -223,3 +223,22 @@ export function quoteCreation(token: string, s: CreateSettings) {
 export function startCreation(token: string, s: CreateSettings) {
   return actionRequest<{ ok: boolean }>("/start", token, s);
 }
+
+export async function fetchBalance(token: string): Promise<number | null> {
+  try {
+    const res = await fetch(`${ACTIONS_URL}/balance`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${token}`,
+      },
+      body: "{}",
+    });
+    if (!res.ok) return null;
+    const d = (await res.json()) as { balance?: number };
+    return typeof d.balance === "number" ? d.balance : null;
+  } catch {
+    return null;
+  }
+}
