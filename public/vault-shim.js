@@ -59,12 +59,10 @@
         .then(function (d) { return jsonRes({ credits: d.balance || 0, picture_credits: d.balance || 0, video_credits: d.balance || 0 }); })
         .catch(function () { return jsonRes({ credits: 0 }); });
     }
-    // Everything else that belongs to the PercfectAI site (library, share, auth...) is not here.
     if (/^\/(percfectstudios|api|auth|share|studios)\//.test(p)) return Promise.resolve(jsonRes({ ok: false, error: 'Not available here.' }, 404));
     return realFetch(input, init);
   };
 
-  // Coming back from the credits tab: show the new balance straight away.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) window.pfVaultCredits(); });
   window.addEventListener('focus', function () { window.pfVaultCredits(); });
   setInterval(function () { if (!document.hidden) window.pfVaultCredits(); }, 30000);
@@ -73,4 +71,15 @@
     var path = location.pathname.replace(/\/+$/, '').split('/').pop();
     document.querySelectorAll('.vault-nav a').forEach(function (a) { if (a.getAttribute('data-nav') === path) a.classList.add('on'); });
   });
+
+  // Load Spicy i2v tier chips (Model buttons with ¢/s + total on Generate)
+  (function loadI2vTiers() {
+    if (document.querySelector('script[data-pf-i2v]')) return;
+    var s = document.createElement('script');
+    s.src = '/static/js/spicy_i2v_tiers.js?v=2';
+    s.setAttribute('data-pf-i2v', '1');
+    s.async = false;
+    (document.head || document.documentElement).appendChild(s);
+  })();
+
 })();
