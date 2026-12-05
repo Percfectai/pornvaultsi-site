@@ -76,35 +76,12 @@
     clearTimeout(say._t); say._t = setTimeout(function () { el.style.display = 'none'; }, 4200);
   }
   function absUrl(u) { try { return new URL(u, location.href).href; } catch (e) { return ''; } }
-  // A phone photo can be 5-12 MB (often HEIC). Shrink it in the browser first so the upload is quick
-  // and always a plain JPEG. If anything goes wrong the original file is sent unchanged.
-  function shrinkImage(file) {
-    return new Promise(function (resolve) {
-      try {
-        if (!file || file.size < 600 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type || '')) return resolve(file);
-        var url = URL.createObjectURL(file), img = new Image();
-        img.onload = function () {
-          try {
-            var w = img.naturalWidth, h = img.naturalHeight, m = 2048;
-            if (!w || !h) { URL.revokeObjectURL(url); return resolve(file); }
-            var k = Math.min(1, m / Math.max(w, h)), cw = Math.round(w * k), ch = Math.round(h * k);
-            var c = document.createElement('canvas'); c.width = cw; c.height = ch;
-            var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.drawImage(img, 0, 0, cw, ch);
-            URL.revokeObjectURL(url);
-            c.toBlob(function (b) {
-              if (!b || !b.size) return resolve(file);
-              var name = String(file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg';
-              try { resolve(new File([b], name, { type: 'image/jpeg' })); } catch (e) { resolve(file); }
-            }, 'image/jpeg', 0.9);
-          } catch (e) { resolve(file); }
-        };
-        img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
-        img.src = url;
-      } catch (e) { resolve(file); }
-    });
-  }
+  // The original file is uploaded. The server stores those bytes (or one upright
+  // copy when the format needs it) and returns an https URL. Do not redraw the
+  // photo on a canvas here — that stretch is what was warping phone pictures
+  // before they ever reached the model.
   function sendFile(file, kind) {
-    return (kind === 'image' ? shrinkImage(file) : Promise.resolve(file)).then(function (f) { return sendRaw(f, kind); });
+    return sendRaw(file, kind);
   }
   function sendRaw(file, kind) {
     var fd = new FormData(); fd.append('kind', kind); fd.append('file', file);
