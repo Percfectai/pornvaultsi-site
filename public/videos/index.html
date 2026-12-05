@@ -2654,7 +2654,7 @@ function vidHandleFile(input) {
   if (!files.length) return;
   let slot = (typeof vidPendingSlot === 'number') ? vidPendingSlot : null;
   files.forEach((f) => {
-    if (!f || !(f.type || '').startsWith('image/')) return;
+    if (!f || !pfIsImg(f)) return;
     const prefer = (slot != null && slot >= 0) ? slot : null;
     const r = new FileReader();
     r.onload = (e) => vidPlaceRef({ kind: 'file', file: f, preview: e.target.result }, prefer);
@@ -2695,7 +2695,7 @@ function appendVideoRefs(fd) {
   });
 }
 function vidIngestImageFile(f, preferredSlot) {
-  if (!f || !(f.type || '').startsWith('image/')) return false;
+  if (!f || !pfIsImg(f)) return false;
   const r = new FileReader();
   r.onload = (ev) => vidPlaceRef({ kind: 'file', file: f, preview: ev.target.result }, preferredSlot);
   r.readAsDataURL(f);
@@ -2769,7 +2769,7 @@ function vidIngestDropEvent(e, preferredSlot) {
       for (let j = 0; j < cd.items.length; j++) {
         if (cd.items[j].kind !== 'file') continue;
         const f = cd.items[j].getAsFile();
-        if (f && (f.type || '').startsWith('image/')) {
+        if (f && pfIsImg(f)) {
           e.preventDefault();
           e.stopPropagation();
           vidIngestImageFile(f, null);
@@ -2903,7 +2903,7 @@ function photoPickSlot(i) {
 function photoHandleFile(input) {
   const f = input.files && input.files[0];
   input.value = '';
-  if (!f || !f.type.startsWith('image/')) return;
+  if (!f || !pfIsImg(f)) return;
   const r = new FileReader();
   r.onload = (e) => {
     photoPlaceRef({ kind: 'file', file: f, preview: e.target.result }, photoPendingSlot);
@@ -3009,7 +3009,7 @@ function appendPhotoAspect(fd) {
         return;
       }
       const f = e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f && f.type.startsWith('image/')) {
+      if (f && pfIsImg(f)) {
         photoPendingSlot = i;
         const r = new FileReader();
         r.onload = (ev) => photoPlaceRef({ kind: 'file', file: f, preview: ev.target.result }, i);
@@ -3027,7 +3027,7 @@ function appendPhotoAspect(fd) {
         for (let j = 0; j < cd.items.length; j++) {
           if (cd.items[j].kind !== 'file') continue;
           const f = cd.items[j].getAsFile();
-          if (f && f.type.startsWith('image/')) {
+          if (f && pfIsImg(f)) {
             e.preventDefault();
             const r = new FileReader();
             r.onload = (ev) => photoPlaceRef({ kind: 'file', file: f, preview: ev.target.result }, null);

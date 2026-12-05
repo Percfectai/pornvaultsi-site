@@ -8,6 +8,15 @@
   var SESSION = 'spicy_api_session_v1';
   var realFetch = window.fetch.bind(window);
 
+  // A phone photo can arrive with an empty or odd type (HEIC, HEIF). Accept it by file name too.
+  window.pfIsImg = function (f) {
+    if (!f) return false;
+    var t = String(f.type || '').toLowerCase();
+    if (t.indexOf('image/') === 0) return true;
+    return /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i.test(String(f.name || ''));
+  };
+
+
   function token() {
     try { var s = JSON.parse(localStorage.getItem(SESSION) || 'null'); return s && s.token || ''; } catch (e) { return ''; }
   }
