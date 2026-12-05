@@ -42,6 +42,8 @@ export function setStoredSession(session: StoredSession): void {
 
 export function clearStoredSession(): void {
   if (typeof window === "undefined") return;
+  // A deliberate sign-out must not instantly sign them back in via percfectai.com.
+  try { window.sessionStorage.setItem("pv_sso_tried", "1"); } catch {}
   window.localStorage.removeItem(STORAGE_KEY);
 }
 
@@ -241,4 +243,36 @@ export async function fetchBalance(token: string): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+// ---- one-click sign-in from percfectai.com ----
+const PERCFECTAI_SSO = "https://percfectai.com/vault-sso";
+
+/** Trade the one-time token (from the URL #fragment) for a vault session. */
+export async function signInWithSsoToken(token: string): Promise<StoredSession | null> {
+  try {
+    const res = await fetch(`${ACTIONS_URL}/sso`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ token }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; token?: string; user?: SpicyUser };
+    if (!res.ok || !data.ok || !data.token || !data.user) return null;
+    const session = { token: data.token, user: data.user };
+    setStoredSession(session);
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+/** Send the browser to percfectai.com once per tab session to see if they are already signed in there. */
+export function bounceToPercfectAI(): void {
+  try {
+    if (window.sessionStorage.getItem("pv_sso_tried")) return;
+    window.sessionStorage.setItem("pv_sso_tried", "1");
+  } catch {
+    return;
+  }
+  window.location.replace(`${PERCFECTAI_SSO}?return=${encodeURIComponent(window.location.origin + "/")}`);
 }
