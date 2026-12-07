@@ -207,6 +207,7 @@ Deno.serve(async (req: Request) => {
       duration_seconds: Number(g.duration_seconds) || 6,
       resolution: str(g.resolution, 8),
       look: str(g.look, 40),
+      photo_model: str(g.photo_model, 20),
       last_image_url: urls([g.last_image_url], 1)[0] ?? "",
       reference_audio_urls: urls(g.reference_audio_urls, 3),
     };

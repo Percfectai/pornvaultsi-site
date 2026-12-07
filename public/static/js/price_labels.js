@@ -67,6 +67,7 @@
 
   function apply(p) {
     var res = p.resolution || '480p';
+    if (window.PF_PHOTO_MODELS) window.PF_PHOTO_MODELS.update(p);
     var dur = num(window._duration, 6);
     try { dur = num(_duration, dur); } catch (e) {}
     var ext = 6;
@@ -109,7 +110,8 @@
       var q = 'img_refs=' + ph.all + '&img_url_refs=' + ph.all +
         '&vid_refs=' + vd.all + '&vid_url_refs=' + vd.all +
         '&duration=' + dur + '&ext_duration=' + ext +
-        '&resolution=' + encodeURIComponent(window._vidRes || '480p');
+        '&resolution=' + encodeURIComponent(window._vidRes || '480p') +
+        '&photo_model=' + encodeURIComponent(window._photoModel || '');
       fetch('/api/price?' + q, { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (p) { if (my === seq && p && p.ok) apply(p); })

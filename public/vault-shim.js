@@ -59,6 +59,9 @@
     if (p === '/percfectstudios/generate-spicy') {
       var b = bodyJson(init);
       if (b.kind === 'extend_spicy') return Promise.resolve(jsonRes({ ok: false, error: 'To extend a video, open it in your Library and press Extend.' }, 400));
+      // The relay only forwards the fields it knows. photo_model rides along in `look` (as "model:<id>")
+      // and the server reads it from there; the edge function also forwards photo_model itself.
+      if (b.kind === 'image_spicy' && b.photo_model) b.look = 'model:' + String(b.photo_model).slice(0, 20);
       return call('/generate', b).then(function (r) { setTimeout(window.pfVaultCredits, 1500); return r; });
     }
     var m = p.match(/^\/api\/spicy\/task-status\/(.+)$/);
