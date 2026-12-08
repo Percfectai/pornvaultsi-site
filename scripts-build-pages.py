@@ -62,6 +62,17 @@ def build(mode):
         # Spicy model + tier pickers (and spin length / quality) for every Character step.
         html = html.replace("</body>", '<script src="/spicy-char-models.js?v=1"></script>\n</body>', 1)
         html = html.replace(">BUILD YOUR CHARACTER</h1>", ">SPICY CHARACTERS</h1>").replace('class="theme-characters', 'class="theme-characters char-rose', 1).replace("Your PERCFECT CHARACTERS", "Your SPICY CHARACTERS")
+    else:
+        # Percfect Studios console look, in rose (vault-studios.css), with a Studios title and tabs.
+        ps, kick, title = {"photos": ("ps-pictures", "IMAGINE · GENERATE · CREATE", "SPICY PICTURES"),
+                           "videos": ("ps-videos", "DIRECT · ANIMATE · EXTEND", "SPICY VIDEOS")}[mode]
+        html = html.replace("</head>", '<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/css/percfect-studios-skin.css?v=1"><link rel="stylesheet" href="/vault-studios.css?v=1">\n</head>', 1)
+        html = html.replace('<body class="theme-%s">' % mode, '<body class="theme-%s ps-embed %s">' % (mode, ps), 1)
+        tabs = "".join('<a href="/%s/" class="%s">%s</a>' % (m, "on" if m == mode else "", l)
+                       for m, l in (("photos", "PICTURES"), ("videos", "VIDEOS"), ("characters", "CHARACTERS")))
+        block = '<div class="vs-title"><div class="k">%s</div><h1>%s</h1><nav class="vs-tabs">%s</nav></div>' % (kick, title, tabs)
+        html = re.sub(r'(<header class="pf-header".*?</header>)', lambda m: m.group(1) + block, html, count=1, flags=re.S)
+        html = html.replace("/static/css/percfect-studios-skin.css?v=1", "/static/css/percfect-studios-skin.css?v=1", 1)
     # PercfectAI-only widgets: the library corner button and the music player
     for js in ("user_library_sidebar.js", "percfect_playlist.js", "pf_library_tray.js"):
         html = re.sub(r'<script[^>]*src="/static/js/%s[^"]*"[^>]*></script>' % re.escape(js), "", html)
