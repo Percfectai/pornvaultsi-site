@@ -6,6 +6,7 @@
 // POST /quote, /start   Make video / Extend from a library item
 //   Body: { action: "make_video" | "extend", item_id, duration_seconds, resolution,
 //           prompt?, aspect_ratio?, seed?, look?, sound? }
+// POST /sso   one-time token from percfectai.com -> vault session (same browser + network only)
 // POST /balance          the person's current credits (for the header)
 // POST /consent, /task-status, /price   the Spicy terms, creation progress, live prices
 // POST /upload           multipart: kind (image|audio|video) + file -> private link
@@ -59,7 +60,7 @@ async function hmacKey(): Promise<CryptoKey> {
     );
   }
   return crypto.subtle.importKey(
-    "raw", secretBytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
+    "raw", secretBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"],
   );
 }
 
@@ -108,7 +109,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const path = new URL(req.url).pathname;
   const route = path.slice(path.indexOf("/spicy-actions") + "/spicy-actions".length) || "/";
-  const ROUTES = ["/quote", "/start", "/balance", "/upload", "/generate-quote", "/generate", "/consent", "/task-status", "/price"];
+  const ROUTES = ["/sso", "/quote", "/start", "/balance", "/upload", "/generate-quote", "/generate", "/consent", "/task-status", "/price"];
   if (req.method === "GET" && route === "/selftest") {
     const t = await vaultToken();
     const b0 = (Deno.env.get("PERCFECTAI_URL") ?? "https://percfectai.com").replace(/\/+$/, "");
@@ -123,6 +124,35 @@ Deno.serve(async (req: Request) => {
   }
   if (req.method !== "POST" || !ROUTES.includes(route)) {
     return json({ error: "Not found" }, 404);
+  }
+
+  if (route === "/sso") {
+    // The one-time token from percfectai.com is the credential. PercfectAI confirms it came
+    // from this same browser and network, then we mint a normal vault session.
+    const x = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const tok = String(x?.token ?? "").slice(0, 600);
+    const secret0 = await vaultToken();
+    if (!tok || !secret0) return json({ error: "Please sign in." }, 401);
+    const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+    const base0 = (Deno.env.get("PERCFECTAI_URL") ?? "https://percfectai.com").replace(/\/+$/, "");
+    try {
+      const r = await fetch(`${base0}/api/spicy/vault-sso-exchange`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Vault-Secret": secret0 },
+        body: JSON.stringify({ token: tok, ip, ua: req.headers.get("user-agent") ?? "" }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d?.ok) return json({ error: "Please sign in." }, 401);
+      const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
+      const bytes = encoder.encode(JSON.stringify({ ...d.user, exp }));
+      const body64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      const sig = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(), encoder.encode(body64)));
+      const sig64 = btoa(String.fromCharCode(...sig)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return json({ ok: true, token: `${body64}.${sig64}`, user: d.user });
+    } catch {
+      return json({ error: "Please sign in." }, 401);
+    }
   }
 
   const userId = await userIdFromToken(req.headers.get("authorization"));

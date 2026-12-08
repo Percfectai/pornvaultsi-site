@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CloudDownload, Lock, Shield } from "lucide-react";
-import { getStoredSession } from "@/lib/spicy-api";
+import { bounceToPercfectAI, getStoredSession, signInWithSsoToken } from "@/lib/spicy-api";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LoginForm } from "@/components/LoginForm";
@@ -15,7 +15,18 @@ export default function HomePage() {
   useEffect(() => {
     if (getStoredSession()) {
       router.replace("/photos/");
+      return;
     }
+    // Back from percfectai.com: #sso=<one-time token> (or "none" when not signed in there).
+    const m = window.location.hash.match(/^#sso=(.+)$/);
+    if (m) {
+      window.history.replaceState(null, "", window.location.pathname);
+      if (m[1] !== "none") {
+        signInWithSsoToken(m[1]).then((s) => { if (s) router.replace("/photos/"); });
+      }
+      return;
+    }
+    bounceToPercfectAI();
   }, [router]);
 
   return (
