@@ -4,6 +4,7 @@
   'use strict';
   var st = { photo_model: '', tier_id: '', duration_seconds: 6, resolution: '480p' };
   window.pfCharSpicy = function () { return st; };
+  window.pfCharGenCost = function () { return st.photo_credits || 1; };
   var css = document.createElement('style');
   css.textContent = '.pcm{margin:14px auto;max-width:1200px;padding:14px 16px;border-radius:18px;border:1.5px solid #f43f5e;background:rgba(2,6,11,.7);box-shadow:0 0 26px rgba(244,63,94,.3);font-family:Rajdhani,Inter,sans-serif;color:#eef4f9}' +
     '.pcm h4{margin:0 0 6px;font:800 13px Orbitron,Rajdhani,sans-serif;letter-spacing:.08em;color:#fda4af}.pcm .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}' +
@@ -39,6 +40,9 @@
       if (!st.photo_model) st.photo_model = j.photo_model || '';
       var vm = j.video_models || {};
       if (!st.tier_id) st.tier_id = vm.default || '';
+      var pm = null; (j.photo_models || []).forEach(function (t) { t.models.forEach(function (m) { if (m.id === st.photo_model) pm = m; }); });
+      st.photo_credits = pm ? pm.credits : (j.image_spicy || 0);
+      if (typeof window.updateGenCostUI === 'function') window.updateGenCostUI();
       chips(document.getElementById('pcmP'), j.photo_models || [], st.photo_model, 'photo_model');
       chips(document.getElementById('pcmV'), vm.tiers || [], st.tier_id, 'tier_id');
     }).catch(function () { document.getElementById('pcmP').textContent = document.getElementById('pcmV').textContent = "Couldn't load models."; });
