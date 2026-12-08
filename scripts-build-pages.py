@@ -61,7 +61,7 @@ def build(mode):
     if mode == "characters":
         # Spicy model + tier pickers (and spin length / quality) for every Character step.
         html = html.replace("</body>", '<script src="/spicy-char-models.js?v=1"></script>\n</body>', 1)
-        html = html.replace(">PERCFECT CHARACTERS</h1>", ">SPICY CHARACTERS</h1>").replace("Your PERCFECT CHARACTERS", "Your SPICY CHARACTERS")
+        html = html.replace(">BUILD YOUR CHARACTER</h1>", ">SPICY CHARACTERS</h1>").replace('class="theme-characters', 'class="theme-characters char-rose', 1).replace("Your PERCFECT CHARACTERS", "Your SPICY CHARACTERS")
     # PercfectAI-only widgets: the library corner button and the music player
     for js in ("user_library_sidebar.js", "percfect_playlist.js", "pf_library_tray.js"):
         html = re.sub(r'<script[^>]*src="/static/js/%s[^"]*"[^>]*></script>' % re.escape(js), "", html)
