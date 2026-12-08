@@ -361,6 +361,7 @@ textarea.form-control { resize: vertical; min-height: 96px; }
   
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/css/percfect-studios-skin.css?v=1"><link rel="stylesheet" href="/vault-studios.css?v=1">
 </head>
+
 <body class="theme-videos ps-embed ps-videos">
 
 <link rel="stylesheet" href="/static/css/site_header.css?v=1"><link rel="stylesheet" href="/vault-nav.css?v=1">
@@ -381,9 +382,14 @@ textarea.form-control { resize: vertical; min-height: 96px; }
 
 <script>
 (function(){var el=document.getElementById('pfCredits');if(!el)return;
-fetch('/api/user-credits',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null})
-.then(function(d){el.textContent=d?Number(d.credits||0).toLocaleString():'0'}).catch(function(){el.textContent='0'});})();
+function load(){fetch('/api/user-credits',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null})
+.then(function(d){if(d)el.textContent=Number(d.credits||0).toLocaleString();else if(el.textContent==='…')el.textContent='0'}).catch(function(){if(el.textContent==='…')el.textContent='0'});}
+window.pfRefreshCredits=load;
+window.addEventListener('pf:credits-changed',load);
+load();})();
 </script>
+
+
 
 
 
@@ -927,7 +933,7 @@ fetch('/api/user-credits',{credentials:'same-origin'}).then(function(r){return r
       const res = await fetch('/auth/register', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ email, username, password: pw, birthday: dob, marketing_opt_in: document.getElementById('su-news').checked })
+        body: JSON.stringify({ email, username, password: pw, confirm_password: confirm, birthday: dob, marketing_opt_in: document.getElementById('su-news').checked })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -936,6 +942,33 @@ fetch('/api/user-credits',{credentials:'same-origin'}).then(function(r){return r
         else if (msg.toLowerCase().includes('username')) { fieldErr('err-username', msg); fieldShake('su-username'); }
         else { document.getElementById('su-error').textContent = msg; document.getElementById('su-error').style.display = ''; }
         btn.disabled = false; btn.textContent = 'Create account →'; return;
+      }
+      if (data.pending) {
+        const el = document.getElementById('su-error');
+        el.textContent = 'We emailed you a 5-digit code and a link. Enter the code below, or tap the link.';
+        el.style.display = ''; el.style.color = '#4cd08a';
+        if (!document.getElementById('su-code')) {
+          const box = document.createElement('div');
+          box.innerHTML = '<input id="su-code" inputmode="numeric" maxlength="5" autocomplete="one-time-code" placeholder="00000" style="font-size:24px;letter-spacing:8px;text-align:center;width:150px;margin:10px auto;display:block"><button type="button" id="su-code-btn" class="btn btn-primary">Verify</button><div style="margin-top:10px"><a href="#" id="su-resend">Resend email</a> &middot; <a href="#" id="su-change">Change email</a></div>';
+          el.after(box);
+          document.getElementById('su-code-btn').onclick = async () => {
+            const r2 = await fetch('/auth/verify-code', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pid: data.pid, code: document.getElementById('su-code').value})});
+            const d2 = await r2.json();
+            if (!r2.ok) { el.textContent = d2.error || "That code isn't right."; el.style.color = '#ff7a7a'; return; }
+            bootstrap.Modal.getInstance(document.getElementById('authModal')).hide();
+            if (typeof onAuthSuccess === 'function') onAuthSuccess(d2); else location.reload();
+          };
+        }
+        document.getElementById('su-resend').onclick = async (ev) => {
+          ev.preventDefault();
+          const r3 = await fetch('/auth/resend-code', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pid: data.pid})});
+          const d3 = await r3.json();
+          if (r3.ok && d3.pid) data.pid = d3.pid;
+          el.textContent = r3.ok ? ('Sent again. ' + d3.left + ' resend' + (d3.left == 1 ? '' : 's') + ' left.') : (d3.error || 'Could not resend.');
+          el.style.color = r3.ok ? '#4cd08a' : '#ff7a7a';
+        };
+        document.getElementById('su-change').onclick = (ev) => { ev.preventDefault(); location.reload(); };
+        btn.textContent = 'Email sent'; return;
       }
       bootstrap.Modal.getInstance(document.getElementById('authModal')).hide();
       if (typeof onAuthSuccess === 'function') onAuthSuccess(data);
@@ -1501,6 +1534,7 @@ fetch('/api/user-credits',{credentials:'same-origin'}).then(function(r){return r
 <script src="/static/js/paste_drop.js?v=paste-image-tag-1"></script>
 <script src="/static/js/extend_byo.js"></script>
 <script src="/static/js/video_extend.js?v=arena-extend-2"></script>
+<script src="/static/js/saved-prompts-universal.js?v=saved-prompts-1"></script>
 
 
 <style>
@@ -2468,13 +2502,15 @@ body.theme-videos .user-lib-panel.open { transform: translateX(0); }
 </style>
 
 <script src="/static/js/paste_drop.js"></script>
-<script src="/static/js/studio_jobs.js?v=vid-progress-live-2"></script>
+<script src="/static/js/studio_jobs.js?v=credits-refresh-1"></script>
 <script src="/static/js/video_extend.js"></script>
 <script src="/static/js/extend_byo.js"></script>
-<script src="/static/js/price_labels.js"></script>
+<script src="/static/js/price_labels.js?v=video-tiers-1"></script>
 <script src="/static/js/spicy_buttons_fix.js"></script>
 <link rel="stylesheet" href="/static/css/spicy_mode.css?v=1">
 <script src="/static/js/spicy_mode.js?v=3"></script>
+<script src="/static/js/spicy_photo_tiers.js?v=2"></script>
+<script src="/static/js/spicy_video_tiers.js?v=2"></script>
 
 
 <script>const STUDIO_MODE = "videos";</script>
@@ -2490,6 +2526,12 @@ const VIDEO_DURATIONS = [6, 10, 15, 20, 30];
 // TDZ on `let _duration` was killing the whole script so Generate did nothing.
 let _duration = 6;
 let _extendSec = 6;
+// Mirror to window: the external scripts (price_labels.js, spicy_buttons_fix.js,
+// spicy_mode.js) read the chosen seconds as window globals when they build the
+// price label and the generate request. A bare script-scoped `let` is invisible
+// to them, which left the price and charge stuck at 6s regardless of the chip.
+window._duration = 6;
+window._extendSec = 6;
 function videoCreditCost(secs) {
   const s = VIDEO_DURATIONS.includes(parseInt(secs, 10)) ? parseInt(secs, 10) : 6;
   const n = (typeof videoRefCount === 'function') ? videoRefCount() : 0;
@@ -2656,7 +2698,7 @@ function vidHandleFile(input) {
   if (!files.length) return;
   let slot = (typeof vidPendingSlot === 'number') ? vidPendingSlot : null;
   files.forEach((f) => {
-    if (!f || !pfIsImg(f)) return;
+    if (!f || !(f.type || '').startsWith('image/')) return;
     const prefer = (slot != null && slot >= 0) ? slot : null;
     const r = new FileReader();
     r.onload = (e) => vidPlaceRef({ kind: 'file', file: f, preview: e.target.result }, prefer);
@@ -2697,7 +2739,7 @@ function appendVideoRefs(fd) {
   });
 }
 function vidIngestImageFile(f, preferredSlot) {
-  if (!f || !pfIsImg(f)) return false;
+  if (!f || !(f.type || '').startsWith('image/')) return false;
   const r = new FileReader();
   r.onload = (ev) => vidPlaceRef({ kind: 'file', file: f, preview: ev.target.result }, preferredSlot);
   r.readAsDataURL(f);
@@ -2771,7 +2813,7 @@ function vidIngestDropEvent(e, preferredSlot) {
       for (let j = 0; j < cd.items.length; j++) {
         if (cd.items[j].kind !== 'file') continue;
         const f = cd.items[j].getAsFile();
-        if (f && pfIsImg(f)) {
+        if (f && (f.type || '').startsWith('image/')) {
           e.preventDefault();
           e.stopPropagation();
           vidIngestImageFile(f, null);
@@ -2905,7 +2947,7 @@ function photoPickSlot(i) {
 function photoHandleFile(input) {
   const f = input.files && input.files[0];
   input.value = '';
-  if (!f || !pfIsImg(f)) return;
+  if (!f || !f.type.startsWith('image/')) return;
   const r = new FileReader();
   r.onload = (e) => {
     photoPlaceRef({ kind: 'file', file: f, preview: e.target.result }, photoPendingSlot);
@@ -3011,7 +3053,7 @@ function appendPhotoAspect(fd) {
         return;
       }
       const f = e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f && pfIsImg(f)) {
+      if (f && f.type.startsWith('image/')) {
         photoPendingSlot = i;
         const r = new FileReader();
         r.onload = (ev) => photoPlaceRef({ kind: 'file', file: f, preview: ev.target.result }, i);
@@ -3029,7 +3071,7 @@ function appendPhotoAspect(fd) {
         for (let j = 0; j < cd.items.length; j++) {
           if (cd.items[j].kind !== 'file') continue;
           const f = cd.items[j].getAsFile();
-          if (f && pfIsImg(f)) {
+          if (f && f.type.startsWith('image/')) {
             e.preventDefault();
             const r = new FileReader();
             r.onload = (ev) => photoPlaceRef({ kind: 'file', file: f, preview: ev.target.result }, null);
@@ -4342,6 +4384,12 @@ async function _generateVideo() {
       if (!res.ok) {
         let errBody = {};
         try { errBody = await res.json(); } catch (_e) {}
+        // Not enough credits for the price on the button: never queue, send them to buy more.
+        if (res.status === 402) {
+          alert((errBody.error || 'Not enough credits.') + '\n\nBuy more credits to continue.');
+          location.href = errBody.redirect || '/buy-credits';
+          return;
+        }
         throw new Error(errBody.error || ('Generate failed (' + res.status + ').'));
       }
       // Job accepted by us → 12% stage (queued). Clear fail-fast — queue can sit >45s.
@@ -4491,6 +4539,7 @@ function setDuration(chip, secs) {
   root.querySelectorAll('.style-chip').forEach(c => c.classList.remove('active'));
   if (chip) chip.classList.add('active');
   _duration = secs;
+  window._duration = secs;
   updateVidCostUI();
 }
 
@@ -5062,6 +5111,7 @@ function setExtend(chip, secs) {
   secs = parseInt(secs, 10);
   if (!EXTEND_DURATIONS.includes(secs)) secs = 6;
   _extendSec = secs;
+  window._extendSec = secs;
   studioExtend.setDuration(secs, chip);
   if (window.PercfectPrices) PercfectPrices.refresh();
 }
@@ -5545,6 +5595,18 @@ document.addEventListener("DOMContentLoaded", () => {
   try { applyExtendHandoff(); } catch (_e) {}
 });
 
+/* ── Universal Saved Prompts ────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof initSavedPromptsUniversal === 'function') {
+    initSavedPromptsUniversal({
+      selectors: [
+        { selector: '#img-prompt', type: 'photos' },
+        { selector: '#vid-prompt', type: 'videos' },
+      ],
+    });
+  }
+});
+
 // Corner library must call these — attach after all defs exist
 window.vidAddUrl = vidAddUrl;
 window.vidPlaceRef = vidPlaceRef;
@@ -5556,6 +5618,10 @@ window.photoFirstEmpty = typeof photoFirstEmpty === 'function' ? photoFirstEmpty
 window.ensureAnimatePrompt = ensureAnimatePrompt;
 window.updateVidCostUI = updateVidCostUI;
 window.sendToVideo = sendToVideo;
+// Saved prompts live in saved-prompts-universal.js; these names only exist on older builds.
+if (typeof savePrompt === 'function') window.savePrompt = savePrompt;
+if (typeof loadPrompt === 'function') window.loadPrompt = loadPrompt;
+if (typeof togglePromptList === 'function') window.togglePromptList = togglePromptList;
 </script>
 
 

@@ -42,9 +42,23 @@
     return call('/balance', {}).then(function (r) { return r.json(); }).then(function (d) {
       var el = document.getElementById('pfCredits');
       if (el && d && typeof d.balance === 'number') el.textContent = d.balance.toLocaleString();
+      // The copied pages read the wallet from #img-credits (Character page checks it before each step).
+      var ic = document.getElementById('img-credits');
+      if (ic && d && typeof d.balance === 'number') ic.textContent = String(d.balance);
       return d;
     }).catch(function () {});
   };
+
+  // Not enough credits: the vault has no checkout, so send the person to PercfectAI's credits page.
+  window.addEventListener('load', function () {
+    window.openCreditPayModal = function (opts) {
+      var need = (opts && opts.needed) || '';
+      if (confirm('You need ' + need + ' credits for this step. Add credits on PercfectAI?')) {
+        window.open('https://percfectai.com/credits', '_blank', 'noopener');
+      }
+    };
+    window.pfVaultCredits();
+  });
 
   window.fetch = function (input, init) {
     var raw = typeof input === 'string' ? input : (input && input.url) || '';
@@ -83,6 +97,26 @@
       }
       return call('/character/' + step, b2).then(function (r) { setTimeout(window.pfVaultCredits, 1500); return r; });
     }
+    // Bottom strip ("your last photos / videos"): the person's vault library.
+    if ((p === '/percfectstudios/library' || p === '/api/my-library') && method === 'GET') {
+      return realFetch('https://fyxofxprzffcdgbkdyax.supabase.co/functions/v1/spicy-api/library/items', {
+        headers: { apikey: KEY, Authorization: 'Bearer ' + token() }
+      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        var out = (d.items || []).map(function (it) {
+          var url = it.resolved_url || it.media_url || '';
+          var thumb = it.resolved_thumbnail_url || it.thumbnail_url || '';
+          return { id: it.id, type: it.media_type === 'video' ? 'video' : 'image', output_url: url,
+                   preview_url: it.media_type === 'video' ? thumb : (thumb || url), thumb: thumb,
+                   prompt: it.prompt || it.title || '', created_at: it.created_at, chain_id: String(it.id) };
+        }).filter(function (x) { return x.output_url; });
+        return jsonRes(out);
+      }).catch(function () { return jsonRes([]); });
+    }
+    // Saved prompts (Save / Saved under the prompt box): the same list as on PercfectAI.
+    if (p === '/api/saved-prompts/list') return call('/saved-prompts', { op: 'list' });
+    if (p === '/api/saved-prompts/save') { var sb = bodyJson(init); return call('/saved-prompts', { op: 'save', prompt_text: sb.prompt_text, prompt_type: sb.prompt_type }); }
+    var dm = p.match(/^\/api\/saved-prompts\/delete\/(\d+)$/);
+    if (dm) return call('/saved-prompts', { op: 'delete', id: +dm[1] });
     if (/^\/(percfectstudios|api|auth|share|studios)\//.test(p)) return Promise.resolve(jsonRes({ ok: false, error: 'Not available here.' }, 404));
     return realFetch(input, init);
   };
