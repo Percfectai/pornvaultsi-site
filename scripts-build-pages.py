@@ -31,6 +31,7 @@ HEADER = '''<link rel="stylesheet" href="/vault-nav.css?v=1">
   <nav class="vault-nav" aria-label="Vault">
     <a href="/photos/" data-nav="photos">Photos</a>
     <a href="/videos/" data-nav="videos">Videos</a>
+    <a href="/characters/" data-nav="characters">Characters</a>
     <a href="/library/" data-nav="library">Library</a>
     <a href="/settings/" data-nav="settings">Settings</a>
   </nav>

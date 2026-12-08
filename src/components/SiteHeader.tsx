@@ -62,6 +62,7 @@ export function SiteHeader({ username: propUsername }: SiteHeaderProps) {
             {[
               ["Photos", "/photos/"],
               ["Videos", "/videos/"],
+              ["Characters", "/characters/"],
               ["Library", "/library/"],
               ["Settings", "/settings/"],
             ].map(([label, href]) => (
