@@ -18,7 +18,7 @@
   // ── Percfect-branded error messages ─────────────────────────
   // Never expose "xAI", "SpicyAPI", or provider names to users.
   var ERROR_MAP = {
-    content_rejected:    'Your prompt was flagged by our content filter. Try rewording it.',
+    content_rejected:    'Content was moderated. Use Spicy Generate for unrestricted results.',
     timeout:             'Generation timed out — try a shorter duration or simpler prompt.',
     generation_failed:   'Generation failed — try different settings or a different prompt.',
     invalid_request:     'Something was wrong with the request. Check your inputs and try again.',
@@ -78,8 +78,8 @@
 
   // The page keeps the chosen seconds in _duration (generate) and _extendSec (extend).
   function getDuration(prefix) {
-    try { if (prefix === 'extend') return parseInt(_extendSec, 10) || 6; } catch (e) {}
-    try { return parseInt(_duration, 10) || 6; } catch (e) {}
+    if (prefix === 'extend') { try { return parseInt(window._extendSec, 10) || 6; } catch (e) {} }
+    try { return parseInt(window._duration, 10) || 6; } catch (e) {}
     return 6;
   }
 
@@ -275,6 +275,12 @@
     var text = btn.textContent; btn.disabled = true; btn.textContent = 'Sending…';
     postSpicy(kind, extras).then(function (res) {
       if (res.status === 403 && res.data && res.data.consent_required) { consentOk = false; toast('Please accept the Spicy terms, then press the button again.', true); return; }
+      if (res.status === 402) {
+        // Not enough credits for the price on the button: never queue, send them to buy more.
+        alert(((res.data && res.data.error) || 'Not enough credits.') + '\n\nBuy more credits to continue.');
+        location.href = (res.data && res.data.redirect) || '/buy-credits';
+        return;
+      }
       if (!res.ok || !res.data.task_id) {
         toast(res.status === 401 ? 'Log in to make Spicy creations.' : friendlyError(res.data && res.data.error), true);
         return;

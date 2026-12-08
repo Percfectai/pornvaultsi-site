@@ -83,6 +83,38 @@
       }
       return call('/character/' + step, b2).then(function (r) { setTimeout(window.pfVaultCredits, 1500); return r; });
     }
+    // Bottom strip ("your last photos / videos"): the person's vault library.
+    if ((p === '/percfectstudios/library' || p === '/api/my-library') && method === 'GET') {
+      return realFetch('https://fyxofxprzffcdgbkdyax.supabase.co/functions/v1/spicy-api/library/items', {
+        headers: { apikey: KEY, Authorization: 'Bearer ' + token() }
+      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        var out = (d.items || []).map(function (it) {
+          var url = it.resolved_url || it.media_url || '';
+          var thumb = it.resolved_thumbnail_url || it.thumbnail_url || '';
+          return { id: it.id, type: it.media_type === 'video' ? 'video' : 'image', output_url: url,
+                   preview_url: it.media_type === 'video' ? thumb : (thumb || url), thumb: thumb,
+                   prompt: it.prompt || it.title || '', created_at: it.created_at, chain_id: String(it.id) };
+        }).filter(function (x) { return x.output_url; });
+        return jsonRes(out);
+      }).catch(function () { return jsonRes([]); });
+    }
+    // Saved prompts (Save / Saved under the prompt box): kept in this browser.
+    if (p.indexOf('/api/saved-prompts/') === 0) {
+      var PK = 'pv_saved_prompts', list;
+      try { list = JSON.parse(localStorage.getItem(PK) || '[]'); } catch (e) { list = []; }
+      var keep = function () { try { localStorage.setItem(PK, JSON.stringify(list)); } catch (e) {} };
+      if (p === '/api/saved-prompts/list') return Promise.resolve(jsonRes({ status: 'ok', prompts: list }));
+      if (p === '/api/saved-prompts/save') {
+        var sb = bodyJson(init), txt = String(sb.prompt_text || '').trim();
+        if (!txt) return Promise.resolve(jsonRes({ status: 'error', message: 'Please enter a prompt to save' }, 400));
+        if (list.some(function (x) { return x.prompt_text === txt; })) return Promise.resolve(jsonRes({ status: 'error', message: 'This prompt is already saved' }, 409));
+        var item = { id: Date.now(), prompt_text: txt, prompt_type: sb.prompt_type || null, created_at: new Date().toISOString() };
+        list.unshift(item); list = list.slice(0, 100); keep();
+        return Promise.resolve(jsonRes({ status: 'ok', id: item.id, message: 'Prompt saved' }, 201));
+      }
+      var m = p.match(/^\/api\/saved-prompts\/delete\/(\d+)$/);
+      if (m) { list = list.filter(function (x) { return String(x.id) !== m[1]; }); keep(); return Promise.resolve(jsonRes({ status: 'ok' })); }
+    }
     if (/^\/(percfectstudios|api|auth|share|studios)\//.test(p)) return Promise.resolve(jsonRes({ ok: false, error: 'Not available here.' }, 404));
     return realFetch(input, init);
   };

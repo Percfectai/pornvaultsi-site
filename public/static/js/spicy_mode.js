@@ -29,8 +29,8 @@
   function num(name, d) { try { return parseInt(window[name] !== undefined ? window[name] : eval(name), 10) || d; } catch (e) { return d; } }
   function state() {
     var vs = 6, es = 6;
-    try { vs = parseInt(_duration, 10) || 6; } catch (e) {}
-    try { es = parseInt(_extendSec, 10) || 6; } catch (e) {}
+    try { vs = parseInt(window._duration, 10) || 6; } catch (e) {}
+    try { es = parseInt(window._extendSec, 10) || 6; } catch (e) {}
     return { img: count('photo'), vid: count('video'), vs: vs, es: es };
   }
   var NEEDS = {
@@ -42,7 +42,8 @@
     vid1080: function (s) { return !(s.vid >= 2 && s.vs <= 15); },
     vidSeed: function (s) { return s.vid < 2; },
     vidSound: function (s) { return s.vid < 2 && s.vs > 20; },
-    vidLook: function (s) { return s.vid < 2 && s.vs > 15 && s.vs <= 20; },
+    // Look (Tuned / Original) is an LTX setting: any length when an LTX model is picked, else 16 to 20 seconds.
+    vidLook: function (s) { return s.vid < 2 && ((window.pfVideoTierHasLook && window.pfVideoTierHasLook()) || (s.vs > 15 && s.vs <= 20)); },
     vidClosing: function (s) { return s.vid < 2 && !(s.vs > 15 && s.vs <= 20); },
     vidAudio: function (s) { return s.vid >= 2; },
     extClosing: function (s) { return !(s.es > 15 && s.es <= 20); },
@@ -76,14 +77,7 @@
     clearTimeout(say._t); say._t = setTimeout(function () { el.style.display = 'none'; }, 4200);
   }
   function absUrl(u) { try { return new URL(u, location.href).href; } catch (e) { return ''; } }
-  // The original file is uploaded. The server stores those bytes (or one upright
-  // copy when the format needs it) and returns an https URL. Do not redraw the
-  // photo on a canvas here — that stretch is what was warping phone pictures
-  // before they ever reached the model.
   function sendFile(file, kind) {
-    return sendRaw(file, kind);
-  }
-  function sendRaw(file, kind) {
     var fd = new FormData(); fd.append('kind', kind); fd.append('file', file);
     return fetch('/api/spicy/upload-ref', { method: 'POST', body: fd, credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
