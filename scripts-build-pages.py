@@ -45,7 +45,11 @@ HEADER = '''<link rel="stylesheet" href="/vault-nav.css?v=1">
 def build(mode):
     with app.test_request_context("/"):
         flask.g.user = U()
-        html = flask.render_template("percfectstudios.html", studio_mode=mode, user=U(), current_user=U(), active_tab=mode)
+        if mode == "characters":
+            # The real Character page; every step runs Spicy through vault-shim.js (/character/<step>).
+            html = flask.render_template("percfect_character.html", user=U(), current_user=U(), pack_cost=19)
+        else:
+            html = flask.render_template("percfectstudios.html", studio_mode=mode, user=U(), current_user=U(), active_tab=mode)
     # top bar: replace from the site_header stylesheet link through the end of the header
     html = re.sub(r'<link rel="stylesheet" href="/static/css/site_header.css\?v=1">\s*<header class="pf-header".*?</header>', HEADER.replace("\\", "\\\\"), html, count=1, flags=re.S)
     assert "vault-nav" in html, "header not replaced"
@@ -54,8 +58,12 @@ def build(mode):
     html = html.replace("/percfectstudios/photos", "/photos/").replace("/percfectstudios/videos?animate=1", "/videos/").replace("/percfectstudios/videos", "/videos/")
     html = html.replace('href="/studios/library?tab=videos"', 'href="/library/"').replace('href="/credits"', 'href="https://percfectai.com/credits" target="_blank" rel="noopener"')
     html = re.sub(r"<title>[^<]*</title>", "<title>pornvault.SI</title>", html, count=1)
+    if mode == "characters":
+        # Spicy model + tier pickers (and spin length / quality) for every Character step.
+        html = html.replace("</body>", '<script src="/spicy-char-models.js?v=1"></script>\n</body>', 1)
+        html = html.replace(">PERCFECT CHARACTERS</h1>", ">SPICY CHARACTERS</h1>").replace("Your PERCFECT CHARACTERS", "Your SPICY CHARACTERS")
     # PercfectAI-only widgets: the library corner button and the music player
-    for js in ("user_library_sidebar.js", "percfect_playlist.js"):
+    for js in ("user_library_sidebar.js", "percfect_playlist.js", "pf_library_tray.js"):
         html = re.sub(r'<script[^>]*src="/static/js/%s[^"]*"[^>]*></script>' % re.escape(js), "", html)
     d = os.path.join(OUT, mode)
     os.makedirs(d, exist_ok=True)
@@ -64,7 +72,7 @@ def build(mode):
 
 
 seen = set()
-for mode in ("photos", "videos"):
+for mode in ("photos", "videos", "characters"):
     html = build(mode)
     seen |= set(re.findall(r'/static/[A-Za-z0-9_./-]+', html))
 for rel in sorted(seen):

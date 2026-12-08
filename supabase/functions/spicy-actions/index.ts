@@ -121,7 +121,8 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, status: 0 });
     }
   }
-  if (req.method !== "POST" || !ROUTES.includes(route)) {
+  const isChar = /^\/character\/[a-z0-9-]+(\/[A-Za-z0-9_-]+)?$/.test(route);
+  if (req.method !== "POST" || (!ROUTES.includes(route) && !isChar)) {
     return json({ error: "Not found" }, 404);
   }
 
@@ -186,6 +187,39 @@ Deno.serve(async (req: Request) => {
     out.set("kind", kind);
     out.set("file", file, file.name);
     return forward("/api/spicy/vault-upload", { body: out });
+  }
+
+  // Spicy Characters: the vault's copy of the Character page. Every Character step goes to
+  // PercfectAI's /api/spicy/vault-character/<step>, always as the person in the signed session.
+  if (isChar) {
+    const step = route.slice("/character/".length);
+    const ct = req.headers.get("content-type") ?? "";
+    let init: RequestInit;
+    if (ct.includes("multipart/form-data")) {
+      const inForm = await req.formData();
+      const out = new FormData();
+      for (const [k, v] of inForm.entries()) if (k !== "user_id") out.append(k, v);
+      out.append("user_id", String(userId));
+      init = { body: out };
+    } else {
+      const j = ((await req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
+      init = asJson({ ...j, user_id: userId });
+    }
+    if (step.startsWith("download/")) {
+      try {
+        const r = await fetch(`${base}/api/spicy/vault-character/${step}`, {
+          ...init, method: "POST",
+          headers: { ...(init.headers as Record<string, string>), "X-Vault-Secret": secret },
+          signal: AbortSignal.timeout(50000),
+        });
+        return new Response(r.body, { status: r.status, headers: { ...CORS,
+          "Content-Type": r.headers.get("content-type") ?? "application/zip",
+          "Content-Disposition": r.headers.get("content-disposition") ?? "attachment" } });
+      } catch {
+        return json({ error: "Couldn't reach PercfectAI. Please try again." }, 502);
+      }
+    }
+    return forward(`/api/spicy/vault-character/${step}`, init);
   }
 
   if (route === "/generate" || route === "/generate-quote") {
