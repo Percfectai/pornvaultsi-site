@@ -42,9 +42,23 @@
     return call('/balance', {}).then(function (r) { return r.json(); }).then(function (d) {
       var el = document.getElementById('pfCredits');
       if (el && d && typeof d.balance === 'number') el.textContent = d.balance.toLocaleString();
+      // The copied pages read the wallet from #img-credits (Character page checks it before each step).
+      var ic = document.getElementById('img-credits');
+      if (ic && d && typeof d.balance === 'number') ic.textContent = String(d.balance);
       return d;
     }).catch(function () {});
   };
+
+  // Not enough credits: the vault has no checkout, so send the person to PercfectAI's credits page.
+  window.addEventListener('load', function () {
+    window.openCreditPayModal = function (opts) {
+      var need = (opts && opts.needed) || '';
+      if (confirm('You need ' + need + ' credits for this step. Add credits on PercfectAI?')) {
+        window.open('https://percfectai.com/credits', '_blank', 'noopener');
+      }
+    };
+    window.pfVaultCredits();
+  });
 
   window.fetch = function (input, init) {
     var raw = typeof input === 'string' ? input : (input && input.url) || '';
