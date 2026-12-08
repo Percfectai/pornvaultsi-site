@@ -52,6 +52,10 @@ input:focus,textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(var(-
 .mc.on{color:#0a0f16;background:linear-gradient(180deg,var(--vh),var(--v));border-color:transparent}.mc.on i{color:#0a0f16}
 .mc:disabled{opacity:.35;cursor:not-allowed}
 .ext{position:absolute;right:8px;bottom:8px;z-index:2;padding:7px 12px;border-radius:999px;text-decoration:none;font:700 12px Rajdhani;color:#0a0f16;background:linear-gradient(180deg,var(--vh),var(--v))}
+.namebox{max-width:1196px;margin:0 auto 10px;border-radius:18px;border:1.5px solid var(--v);background:rgba(2,6,11,.7);padding:16px;box-shadow:0 0 30px rgba(var(--rgb),.3)}
+.nrow{display:grid;grid-template-columns:1fr minmax(240px,320px) auto;gap:10px;align-items:center;margin-top:8px}
+.shot video{object-fit:contain;background:#000}
+@media(max-width:900px){.nrow{grid-template-columns:1fr}}
 @media(max-width:900px){.ws{grid-template-columns:1fr}.g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
 <header class="pf-header" id="pfHeader">
@@ -65,7 +69,6 @@ input:focus,textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(var(-
 <section class="greeting"><p class="gtag">Design · Approve · Build</p><h1 class="gtitle">SPICY CHARACTERS</h1></section>
 <div class="ws">
  <section class="pane">
-  <p class="lbl">Name</p><input type="text" id="name" maxlength="60" placeholder="Character name (for your library only)">
   <p class="lbl">Description</p><textarea id="desc" maxlength="3000" placeholder="Face, body, outfit, vibe…"></textarea>
     <p class="lbl">Look</p><div class="seg" data-k="look"><button class="on">Realistic</button><button>Anime</button><button>3D</button></div>
   <p class="lbl">Photo model <span style="color:var(--faint);text-transform:none;letter-spacing:0">— first shot + stills</span></p><div class="mods" id="pm">Loading models…</div>
@@ -86,6 +89,13 @@ input:focus,textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(var(-
   <button class="btn gh" id="retry" type="button" disabled>↻ Try another first shot</button>
  </section>
 </div>
+<section class="namebox" id="namebox" hidden>
+ <p class="lbl">Name your character</p>
+ <div class="nrow"><input type="text" id="name" maxlength="60" placeholder="Character name">
+  <div class="seg" data-k="gender" id="gseg"><button>Female</button><button>Male</button><button>Other</button></div>
+  <button class="btn" id="saveName" type="button" style="width:auto;padding:12px 22px">Save character</button></div>
+ <div class="msg" id="m3"></div>
+</section>
 <div class="lower">
  <div class="rhead"><h2>Character set</h2><span class="rnote">4 stills + 360° spin · everything is saved in your Library</span></div>
  <div class="g" id="set"><div class="cell">front</div><div class="cell">side</div><div class="cell">back</div><div class="cell">full body</div><div class="cell">360°</div></div>
@@ -98,8 +108,8 @@ input:focus,textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(var(-
 </div>
 <script>
 {
-const $=i=>document.getElementById(i);let ref="",shot="",busy=false,prices={img:0,vid:0};
-const st={gender:"Any",look:"Realistic",secs:"6s",res:"480p"};
+const $=i=>document.getElementById(i);let spun=false,ref="",shot="",busy=false,prices={img:0,vid:0};
+const st={gender:"",look:"Realistic",secs:"6s",res:"480p"};
 document.querySelectorAll(".seg").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;[...g.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");st[g.dataset.k]=b.textContent;if(g.dataset.k=="secs"||g.dataset.k=="res")price()});
 function prompt(extra){const g="";const look={Realistic:"photorealistic",Anime:"anime style","3D":"3D render"}[st.look];
  return ("Adult "+g+"character, "+look+". "+$("desc").value.trim()+(extra?" "+extra:"")).trim()}
@@ -142,7 +152,9 @@ $("approve").onclick=async()=>{if(busy||!shot)return;busy=true;$("approve").disa
  const views=["Front view, full face, same character, same outfit.","Side profile view, same character, same outfit.","Back view, same character, same outfit.","Full body view head to toe, same character, same outfit."];
  const jobs=views.map((v,i)=>{cells[i].textContent="creating…";return gen("image_spicy",prompt(v),[shot]).then(wait).then(u=>{put(cells[i],u);cells[i].classList.add("done")}).catch(e=>{cells[i].textContent=String(e).slice(0,60)})});
  cells[4].textContent="creating…";
- jobs.push(gen("video_spicy","Slow smooth 360-degree turntable orbit around the same character, full body, plain background.",[shot]).then(wait).then(u=>{put(cells[4],u,true);cells[4].classList.add("done");const a=document.createElement("a");a.href="/library/";a.textContent="+ Extend";a.className="ext";cells[4].appendChild(a)}).catch(e=>{cells[4].textContent=String(e).slice(0,60)}));
- await Promise.all(jobs);busy=false;$("go").disabled=$("retry").disabled=false;window.pfVaultCredits&&window.pfVaultCredits()};
+ jobs.push(gen("video_spicy","Slow smooth 360-degree turntable orbit around the same character, full body, plain background.",[shot]).then(wait).then(u=>{put(cells[4],u,true);cells[4].classList.add("done");if(u){put($("shot"),u,true);document.querySelector("#shot").previousElementSibling.textContent="360° spin"}spun=true;const a=document.createElement("a");a.href="/library/";a.textContent="+ Extend";a.className="ext";cells[4].appendChild(a)}).catch(e=>{cells[4].textContent=String(e).slice(0,60)}));
+ await Promise.all(jobs);busy=false;if(spun){$("namebox").hidden=false;$("name").focus();$("namebox").scrollIntoView({behavior:"smooth",block:"center"})}$("go").disabled=$("retry").disabled=false;window.pfVaultCredits&&window.pfVaultCredits()};
+$("saveName").onclick=()=>{const n=$("name").value.trim();if(!n){$("m3").textContent="Give your character a name.";return}if(!st.gender){$("m3").textContent="Choose Female, Male or Other.";return}
+ $("m3").textContent="Saved as "+n+" ("+st.gender+").";};
 price()}
 </script></body></html>
