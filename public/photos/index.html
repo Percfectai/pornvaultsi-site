@@ -5307,7 +5307,7 @@ async function loadGallery() {
   }
   try {
     let items = [];
-    const res = await fetch('/percfectstudios/library', {
+    const res = await fetch('/api/vault-library', {
       credentials: 'same-origin',
       headers: { Accept: 'application/json' },
     });
