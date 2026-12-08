@@ -1,5 +1,5 @@
 /**
- * Spicy Photos: model tiers (Tier 1, Tier 2, ...). Each button shows the model name, its
+ * Spicy Photos: model tiers (Tier 1, Tier 2, ...). Each button shows the owner's short code (full name in the tooltip), its
  * price in dollars and its price in credits, and they change live with the number of photos.
  *
  * Nothing about the models is written here. The list, prices, photo limits and "needs a photo"
@@ -101,8 +101,9 @@
       t.models.forEach(function (m) {
         var on = m.id === model;
         html += '<button type="button" class="style-chip pf-pm' + (on ? ' active' : '') + '" data-val="' + m.id + '"' +
-          (m.enabled ? '' : ' disabled') + (m.hint ? ' title="' + m.hint.replace(/"/g, '&quot;') + '"' : '') + '>' +
-          '<span class="pf-pm-name">' + m.name + '</span>' +
+          (m.enabled ? '' : ' disabled') + ' title="' + (m.name + (m.hint ? ' · ' + m.hint : '')).replace(/"/g, '&quot;') + '"' +
+          '>' +
+          '<span class="pf-pm-name">' + (m.short || m.name) + '</span>' +
           '<span class="pf-pm-price">' + m.usd_text + ' · ' + creditsText(m.credits) + '</span>' +
           (m.enabled ? '' : '<span class="pf-pm-hint">' + m.hint + '</span>') +
           '</button>';
@@ -125,9 +126,11 @@
     var cur = find(model);
     if (!cur || !cur.enabled) {
       // The pick can't run with these photos (needs a photo / too many photos): go back to the default.
-      pending = cur ? cur.hint : '';
-      model = DEF; global._photoModel = DEF;
-      try { localStorage.setItem(KEY, DEF); } catch (e) {}
+      // The pick isn't offered for this many photos: switch to the first one that is.
+      pending = '';
+      var first = (tiers[0] && tiers[0].models && tiers[0].models[0]) ? tiers[0].models[0].id : DEF;
+      model = first; global._photoModel = first;
+      try { localStorage.setItem(KEY, first); } catch (e) {}
       if (global.PercfectPrices) setTimeout(global.PercfectPrices.refresh, 0);
     }
     paint();

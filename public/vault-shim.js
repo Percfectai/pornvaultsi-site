@@ -71,9 +71,34 @@
         .then(function (d) { return jsonRes({ credits: d.balance || 0, picture_credits: d.balance || 0, video_credits: d.balance || 0 }); })
         .catch(function () { return jsonRes({ credits: 0 }); });
     }
+    // Spicy Characters: the real Character page, every step run Spicy on PercfectAI.
+    var cm = p.match(/^\/studios\/percfectcharacter\/([a-z0-9-]+(?:\/\d+)?)$/) || p.match(/^\/studios\/(generation-job\/[A-Za-z0-9_-]+)$/);
+    if (cm) {
+      var step = cm[1], extra = window.pfCharSpicy ? window.pfCharSpicy() : {};
+      var b2;
+      if (init && init.body instanceof FormData) {
+        b2 = init.body; for (var k in extra) if (extra[k] != null && extra[k] !== '' && !b2.has(k)) b2.append(k, extra[k]);
+      } else {
+        b2 = bodyJson(init); for (var k2 in extra) if (extra[k2] != null && extra[k2] !== '' && b2[k2] == null) b2[k2] = extra[k2];
+      }
+      return call('/character/' + step, b2).then(function (r) { setTimeout(window.pfVaultCredits, 1500); return r; });
+    }
     if (/^\/(percfectstudios|api|auth|share|studios)\//.test(p)) return Promise.resolve(jsonRes({ ok: false, error: 'Not available here.' }, 404));
     return realFetch(input, init);
   };
+
+  // Character pack download is a plain link on the page: fetch it through the vault and save it.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="/studios/percfectcharacter/download/"]');
+    if (!a) return;
+    e.preventDefault();
+    var id = a.getAttribute('href').split('/').pop();
+    call('/character/download/' + id, {}).then(function (r) { return r.blob(); }).then(function (b) {
+      var u = URL.createObjectURL(b), x = document.createElement('a');
+      x.href = u; x.download = 'character-' + id + '.zip'; document.body.appendChild(x); x.click(); x.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 8000);
+    });
+  }, true);
 
   document.addEventListener('visibilitychange', function () { if (!document.hidden) window.pfVaultCredits(); });
   window.addEventListener('focus', function () { window.pfVaultCredits(); });
