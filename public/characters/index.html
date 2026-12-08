@@ -44,6 +44,14 @@ input:focus,textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(var(-
 .cell.done{border:1.5px solid var(--v)}.cell img,.cell video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rules{margin-top:16px;border-radius:18px;border:1px solid var(--line2);background:rgba(2,6,11,.55);padding:16px 20px}
 .rules h3{font:800 14px Orbitron;margin:0 0 8px;color:var(--vh)}.rules ul{margin:0;padding-left:18px;font-size:14px;color:#cfdbe6}.rules li{margin:5px 0}
+.mods{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--faint)}
+.tier{font:700 10.5px Rajdhani;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.mc{border:1px solid var(--line2);background:rgba(2,6,11,.6);color:var(--ink);border-radius:999px;padding:7px 11px;font:700 12.5px Rajdhani;cursor:pointer;min-height:34px}
+.mc i{font:400 11px "JetBrains Mono";font-style:normal;color:var(--muted);margin-left:5px}
+.mc.on{color:#0a0f16;background:linear-gradient(180deg,var(--vh),var(--v));border-color:transparent}.mc.on i{color:#0a0f16}
+.mc:disabled{opacity:.35;cursor:not-allowed}
+.ext{position:absolute;right:8px;bottom:8px;z-index:2;padding:7px 12px;border-radius:999px;text-decoration:none;font:700 12px Rajdhani;color:#0a0f16;background:linear-gradient(180deg,var(--vh),var(--v))}
 @media(max-width:900px){.ws{grid-template-columns:1fr}.g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
 <header class="pf-header" id="pfHeader">
@@ -61,6 +69,10 @@ input:focus,textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(var(-
   <p class="lbl">Description</p><textarea id="desc" maxlength="3000" placeholder="Face, body, outfit, vibe…"></textarea>
   <p class="lbl">Gender</p><div class="seg" data-k="gender"><button class="on">Any</button><button>Female</button><button>Male</button></div>
   <p class="lbl">Look</p><div class="seg" data-k="look"><button class="on">Realistic</button><button>Anime</button><button>3D</button></div>
+  <p class="lbl">Photo model <span style="color:var(--faint);text-transform:none;letter-spacing:0">— first shot + stills</span></p><div class="mods" id="pm">Loading models…</div>
+  <p class="lbl">Video model <span style="color:var(--faint);text-transform:none;letter-spacing:0">— 360° spin</span></p><div class="mods" id="vm">Loading models…</div>
+  <p class="lbl">Spin length</p><div class="seg" data-k="secs"><button class="on">6s</button><button>10s</button><button>15s</button></div>
+  <p class="lbl">Spin quality</p><div class="seg" data-k="res"><button class="on">480p</button><button>720p</button></div>
   <button class="btn" id="go" type="button">Generate first shot<small id="p1"></small></button>
   <div class="msg" id="m1"></div>
  </section>
@@ -80,6 +92,7 @@ input:focus,textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(var(-
  <div class="g" id="set"><div class="cell">front</div><div class="cell">side</div><div class="cell">back</div><div class="cell">full body</div><div class="cell">360°</div></div>
  <aside class="rules"><h3>RULES</h3><ul>
   <li>Uses the same Spicy models as Spicy Photos (first shot and stills) and Spicy Videos (360° spin), at the same prices — one credit balance with PercfectAI.</li>
+  <li>Extend the 360° spin from your Library (same Extend as Spicy Videos).</li>
   <li>Each step is charged when you press it; anything that fails is refunded.</li>
   <li>Adults only. No minors, no real or recognisable people, nothing illegal.</li>
   <li>Everything stays private in your vault Library.</li></ul></aside>
@@ -87,19 +100,28 @@ input:focus,textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(var(-
 <script>
 {
 const $=i=>document.getElementById(i);let ref="",shot="",busy=false,prices={img:0,vid:0};
-const st={gender:"Any",look:"Realistic"};
-document.querySelectorAll(".seg").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;[...g.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");st[g.dataset.k]=b.textContent});
+const st={gender:"Any",look:"Realistic",secs:"6s",res:"480p"};
+document.querySelectorAll(".seg").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;[...g.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");st[g.dataset.k]=b.textContent;if(g.dataset.k=="secs"||g.dataset.k=="res")price()});
 function prompt(extra){const g=st.gender=="Any"?"":st.gender.toLowerCase()+" ";const look={Realistic:"photorealistic",Anime:"anime style","3D":"3D render"}[st.look];
  return ("Adult "+g+"character, "+look+". "+$("desc").value.trim()+(extra?" "+extra:"")).trim()}
-async function price(){try{const r=await fetch("/api/price?img_url_refs=1&vid_url_refs=1&duration=6");const j=await r.json();
- prices.img=j.image_spicy||0;prices.vid=j.video_spicy||0;
- $("p1").textContent=prices.img?"· "+prices.img+" cr":"";$("p2").textContent=prices.img?"· "+(prices.img*4+prices.vid)+" cr":"";}catch(e){}}
+let pmod="",vmod="",pcat=[],vcat=[];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function chips(el,tiers,sel,pick){el.innerHTML=tiers.map(t=>'<div class="tier">'+esc(t.label)+'</div><div class="chips">'+t.models.map(m=>
+ '<button type="button" class="mc'+(m.id==sel?" on":"")+'" data-id="'+esc(m.id)+'"'+(m.enabled===false?" disabled":"")+' title="'+esc(m.hint||m.note||m.name)+'">'+esc(m.short||m.name)+'<i>'+esc(m.credits)+' cr</i></button>').join("")+"</div>").join("");
+ el.onclick=e=>{const b=e.target.closest(".mc");if(b&&!b.disabled){pick(b.dataset.id);price()}}}
+function cost(cat,id){for(const t of cat)for(const m of t.models)if(m.id==id)return +m.credits||0;return 0}
+async function price(){try{const r=await fetch("/api/price?img_url_refs=1&vid_url_refs=1&duration="+parseInt(st.secs)+"&resolution="+st.res+(pmod?"&photo_model="+encodeURIComponent(pmod):"")+(vmod?"&tier_id="+encodeURIComponent(vmod):""));const j=await r.json();
+ pcat=j.photo_models||[];vcat=(j.video_models&&j.video_models.tiers)||[];
+ if(!pmod)pmod=j.photo_model||"";if(!vmod)vmod=(j.video_models&&j.video_models.default)||"";
+ chips($("pm"),pcat,pmod,id=>pmod=id);chips($("vm"),vcat,vmod,id=>vmod=id);
+ prices.img=cost(pcat,pmod)||j.image_spicy||0;prices.vid=cost(vcat,vmod)||j.video_spicy||0;
+ $("p1").textContent=prices.img?"· "+prices.img+" cr":"";$("p2").textContent=prices.img?"· "+(prices.img*4+prices.vid)+" cr":"";}catch(e){$("pm").textContent=$("vm").textContent="Couldn't load models."}}
 $("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;$("dropT").textContent="Uploading…";
  const fd=new FormData();fd.append("kind","image");fd.append("file",f);
  try{const r=await fetch("/api/spicy/upload-ref",{method:"POST",body:fd});const j=await r.json();
   if(!r.ok||!j.url)throw j.error||"Upload failed";ref=j.url;$("drop").querySelectorAll("img").forEach(x=>x.remove());
   const im=new Image();im.src=URL.createObjectURL(f);$("drop").appendChild(im);$("dropT").textContent="";}catch(e){$("dropT").textContent=String(e)+" — try again"}};
-async function gen(kind,p,urls){const body={kind,prompt:p,image_urls:urls};if(kind=="video_spicy"){body.duration_seconds=6;body.resolution="480p"}
+async function gen(kind,p,urls){const body={kind,prompt:p,image_urls:urls};if(kind=="image_spicy"&&pmod)body.photo_model=pmod;if(kind=="video_spicy"){body.duration_seconds=parseInt(st.secs);body.resolution=st.res;if(vmod)body.tier_id=vmod}
  const r=await fetch("/percfectstudios/generate-spicy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(r.status==402){location.href="https://percfectai.com/buy-credits";throw "Not enough credits"}
@@ -121,7 +143,7 @@ $("approve").onclick=async()=>{if(busy||!shot)return;busy=true;$("approve").disa
  const views=["Front view, full face, same character, same outfit.","Side profile view, same character, same outfit.","Back view, same character, same outfit.","Full body view head to toe, same character, same outfit."];
  const jobs=views.map((v,i)=>{cells[i].textContent="creating…";return gen("image_spicy",prompt(v),[shot]).then(wait).then(u=>{put(cells[i],u);cells[i].classList.add("done")}).catch(e=>{cells[i].textContent=String(e).slice(0,60)})});
  cells[4].textContent="creating…";
- jobs.push(gen("video_spicy","Slow smooth 360-degree turntable orbit around the same character, full body, plain background.",[shot]).then(wait).then(u=>{put(cells[4],u,true);cells[4].classList.add("done")}).catch(e=>{cells[4].textContent=String(e).slice(0,60)}));
+ jobs.push(gen("video_spicy","Slow smooth 360-degree turntable orbit around the same character, full body, plain background.",[shot]).then(wait).then(u=>{put(cells[4],u,true);cells[4].classList.add("done");const a=document.createElement("a");a.href="/library/";a.textContent="+ Extend";a.className="ext";cells[4].appendChild(a)}).catch(e=>{cells[4].textContent=String(e).slice(0,60)}));
  await Promise.all(jobs);busy=false;$("go").disabled=$("retry").disabled=false;window.pfVaultCredits&&window.pfVaultCredits()};
 price()}
 </script></body></html>
