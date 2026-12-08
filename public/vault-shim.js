@@ -112,23 +112,11 @@
         return jsonRes(out);
       }).catch(function () { return jsonRes([]); });
     }
-    // Saved prompts (Save / Saved under the prompt box): kept in this browser.
-    if (p.indexOf('/api/saved-prompts/') === 0) {
-      var PK = 'pv_saved_prompts', list;
-      try { list = JSON.parse(localStorage.getItem(PK) || '[]'); } catch (e) { list = []; }
-      var keep = function () { try { localStorage.setItem(PK, JSON.stringify(list)); } catch (e) {} };
-      if (p === '/api/saved-prompts/list') return Promise.resolve(jsonRes({ status: 'ok', prompts: list }));
-      if (p === '/api/saved-prompts/save') {
-        var sb = bodyJson(init), txt = String(sb.prompt_text || '').trim();
-        if (!txt) return Promise.resolve(jsonRes({ status: 'error', message: 'Please enter a prompt to save' }, 400));
-        if (list.some(function (x) { return x.prompt_text === txt; })) return Promise.resolve(jsonRes({ status: 'error', message: 'This prompt is already saved' }, 409));
-        var item = { id: Date.now(), prompt_text: txt, prompt_type: sb.prompt_type || null, created_at: new Date().toISOString() };
-        list.unshift(item); list = list.slice(0, 100); keep();
-        return Promise.resolve(jsonRes({ status: 'ok', id: item.id, message: 'Prompt saved' }, 201));
-      }
-      var m = p.match(/^\/api\/saved-prompts\/delete\/(\d+)$/);
-      if (m) { list = list.filter(function (x) { return String(x.id) !== m[1]; }); keep(); return Promise.resolve(jsonRes({ status: 'ok' })); }
-    }
+    // Saved prompts (Save / Saved under the prompt box): the same list as on PercfectAI.
+    if (p === '/api/saved-prompts/list') return call('/saved-prompts', { op: 'list' });
+    if (p === '/api/saved-prompts/save') { var sb = bodyJson(init); return call('/saved-prompts', { op: 'save', prompt_text: sb.prompt_text, prompt_type: sb.prompt_type }); }
+    var dm = p.match(/^\/api\/saved-prompts\/delete\/(\d+)$/);
+    if (dm) return call('/saved-prompts', { op: 'delete', id: +dm[1] });
     if (/^\/(percfectstudios|api|auth|share|studios)\//.test(p)) return Promise.resolve(jsonRes({ ok: false, error: 'Not available here.' }, 404));
     return realFetch(input, init);
   };

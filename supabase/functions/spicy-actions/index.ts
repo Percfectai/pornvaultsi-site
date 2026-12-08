@@ -108,7 +108,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const path = new URL(req.url).pathname;
   const route = path.slice(path.indexOf("/spicy-actions") + "/spicy-actions".length) || "/";
-  const ROUTES = ["/quote", "/start", "/balance", "/upload", "/generate-quote", "/generate", "/consent", "/task-status", "/price"];
+  const ROUTES = ["/quote", "/start", "/balance", "/upload", "/generate-quote", "/generate", "/consent", "/task-status", "/price", "/saved-prompts"];
   if (req.method === "GET" && route === "/selftest") {
     const t = await vaultToken();
     const b0 = (Deno.env.get("PERCFECTAI_URL") ?? "https://percfectai.com").replace(/\/+$/, "");
@@ -169,6 +169,16 @@ Deno.serve(async (req: Request) => {
     } catch {
       return json({ ok: false }, 502);
     }
+  }
+
+  if (route === "/saved-prompts") {
+    const x = ((await req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
+    return forward("/api/spicy/vault-saved-prompts", asJson({
+      user_id: userId, op: String(x.op ?? "list").slice(0, 10),
+      prompt_text: typeof x.prompt_text === "string" ? x.prompt_text.slice(0, 4000) : "",
+      prompt_type: typeof x.prompt_type === "string" ? x.prompt_type.slice(0, 20) : "",
+      id: Number(x.id) || 0,
+    }));
   }
 
   if (route === "/balance") {
