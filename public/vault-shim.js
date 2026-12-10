@@ -143,14 +143,5 @@
     document.querySelectorAll('.vault-nav a').forEach(function (a) { if (a.getAttribute('data-nav') === path) a.classList.add('on'); });
   });
 
-  // Load Spicy i2v tier chips (Model buttons with ¢/s + total on Generate)
-  (function loadI2vTiers() {
-    if (document.querySelector('script[data-pf-i2v]')) return;
-    var s = document.createElement('script');
-    s.src = '/static/js/spicy_i2v_tiers.js?v=2';
-    s.setAttribute('data-pf-i2v', '1');
-    s.async = false;
-    (document.head || document.documentElement).appendChild(s);
-  })();
 
 })();
