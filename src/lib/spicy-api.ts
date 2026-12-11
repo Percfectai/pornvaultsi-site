@@ -242,3 +242,35 @@ export async function fetchBalance(token: string): Promise<number | null> {
     return null;
   }
 }
+
+export interface SignupInput {
+  username: string;
+  email: string;
+  birthday: string;
+  password: string;
+  confirm_password: string;
+}
+
+export async function startSignup(input: SignupInput) {
+  return apiRequest<{ ok: boolean; pid: string; email: string }>("/auth/signup", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function resendSignupCode(pid: string) {
+  return apiRequest<{ ok: boolean; pid: string }>("/auth/resend-code", {
+    method: "POST",
+    body: JSON.stringify({ pid }),
+  });
+}
+
+export async function finishSignup(pid: string, code: string): Promise<StoredSession> {
+  const data = await apiRequest<{ ok: boolean; token: string; user: SpicyUser }>(
+    "/auth/verify-code",
+    { method: "POST", body: JSON.stringify({ pid, code }) }
+  );
+  const session = { token: data.token, user: data.user };
+  setStoredSession(session);
+  return session;
+}
