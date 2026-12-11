@@ -53,9 +53,8 @@ export default function HomePage() {
   const [pid, setPid] = useState("");
   const [mail, setMail] = useState("");
 
-  useEffect(() => {
-    if (getStoredSession()) router.replace("/photos/");
-  }, [router]);
+  const [loggedIn, setLoggedIn] = useState(false);
+  useEffect(() => { setLoggedIn(Boolean(getStoredSession())); }, []);
 
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const open = (m: Mode) => { setErr(""); setMode(m); };
@@ -75,7 +74,9 @@ export default function HomePage() {
           <a href="/photos/">Photos</a><a href="/videos/">Videos</a>
           <a href="/characters/">Characters</a><a href="/library/">Library</a>
         </nav>
-        <button className="join" onClick={() => open("in")}>Login / Join</button>
+        {loggedIn
+          ? <button className="join" onClick={() => router.push("/photos/")}>My Vault</button>
+          : <button className="join" onClick={() => open("in")}>Login / Join</button>}
       </header>
 
       <section className="hero">
