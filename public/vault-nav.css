@@ -9,3 +9,13 @@
 /* Spicy only here: no Normal/Spicy switch, no Extend panel (Extend lives in the Library), no vault notes. */
 .pf-mode,#pfModeNote,#vid-extend,.pf-vault,.pf-ref-note.pf-vault{display:none!important}
 .user-lib-fab,#user-lib-fab,.pf-frame-lib,.videos-extend-break,#vid-lib-open-btn{display:none!important}
+/* Phones: the top bar must never be wider than the screen (it pushed every page off-centre). */
+@media(max-width:640px){
+  html,body{overflow-x:hidden;max-width:100%}
+  #pfHeader{flex-wrap:wrap;row-gap:6px;max-width:100vw;box-sizing:border-box}
+  #pfHeader .vault-nav{order:3;width:100%;margin:0;justify-content:space-between}
+  #pfHeader .pf-right{margin-left:auto;min-width:0}
+  #pfHeader #vaultCredits,#pfHeader #pfCredits{max-width:46vw;font-size:.8rem;padding:4px 10px;white-space:nowrap}
+  .vs-tabs{max-width:100%;flex-wrap:wrap;justify-content:center;box-sizing:border-box}
+  .vs-tabs a{padding-left:10px;padding-right:10px}
+}
