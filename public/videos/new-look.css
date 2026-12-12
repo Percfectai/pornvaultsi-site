@@ -1,0 +1,75 @@
+/* Videos page: the look from the approved prototype (scratchpad/proto/vault-videos.html).
+   Look only. Every control, id and script on the page stays the same. */
+body.theme-videos{
+  --nl-bg:#07060a;--nl-panel:#111017;--nl-panel2:#17151f;--nl-line:#2a2633;--nl-text:#f4f1f7;--nl-muted:#9a93a8;
+  --nl-pink:#ff2d95;--nl-pink2:#c4146b;--nl-violet:#8b5cf6;--nl-ok:#34d399;
+  --nl-glow:0 0 0 1px rgba(255,45,149,.35),0 8px 30px rgba(255,45,149,.18);
+  background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.22),transparent 60%),radial-gradient(700px 400px at -10% 20%,rgba(255,45,149,.14),transparent 60%),var(--nl-bg) !important;
+  color:var(--nl-text) !important;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif !important;
+}
+body.theme-videos *,body.theme-videos .btn,body.theme-videos .form-control{font-family:inherit !important}
+body.theme-videos::before,body.theme-videos::after{display:none !important}
+
+/* Top bar */
+body.theme-videos .pf-header{background:rgba(7,6,10,.85) !important;border-bottom:1px solid var(--nl-line) !important}
+body.theme-videos .vault-logo{font-weight:900 !important;letter-spacing:-.02em}
+body.theme-videos .vault-logo b{color:var(--nl-pink) !important}
+body.theme-videos .vault-nav a{color:var(--nl-muted) !important;font-weight:600 !important;font-size:13px !important}
+body.theme-videos .vault-nav a.on{color:#fff !important;background:var(--nl-panel2) !important}
+body.theme-videos .pf-chip{border:1px solid var(--nl-line) !important;background:transparent !important;color:var(--nl-text) !important;font-weight:700 !important;font-size:13px !important;box-shadow:none !important}
+
+/* Title + tabs */
+body.theme-videos .vs-title .k{font-size:11px !important;letter-spacing:.35em !important;color:var(--nl-muted) !important}
+body.theme-videos .vs-title h1{font-size:clamp(30px,6vw,52px) !important;font-weight:900 !important;letter-spacing:-.03em !important;text-transform:none !important;
+  background:linear-gradient(90deg,#fff,var(--nl-pink) 55%,var(--nl-violet));-webkit-background-clip:text;background-clip:text;color:transparent !important;text-shadow:none !important;filter:none !important}
+body.theme-videos .vs-tabs{background:var(--nl-panel) !important;border:1px solid var(--nl-line) !important;border-radius:999px !important;padding:5px !important;width:max-content;max-width:100%;margin-left:auto;margin-right:auto;box-shadow:none !important}
+body.theme-videos .vs-tabs a{color:var(--nl-muted) !important;font-weight:700 !important;font-size:13px !important;letter-spacing:0 !important;text-transform:none !important;border-radius:999px !important;padding:8px 18px !important;background:transparent !important;box-shadow:none !important}
+body.theme-videos .vs-tabs a.on{color:#fff !important;background:linear-gradient(135deg,var(--nl-pink),var(--nl-pink2)) !important;box-shadow:var(--nl-glow) !important}
+
+/* Cards */
+body.theme-videos .photos-col,body.theme-videos .vid-progress-card{
+  background:linear-gradient(180deg,var(--nl-panel2),var(--nl-panel)) !important;border:1px solid var(--nl-line) !important;border-radius:18px !important;box-shadow:none !important;background-image:linear-gradient(180deg,var(--nl-panel2),var(--nl-panel)) !important}
+body.theme-videos .photos-adv-label,body.theme-videos .form-label,body.theme-videos .ref-cell-mark{
+  font-size:11px !important;letter-spacing:.2em !important;text-transform:uppercase !important;color:var(--nl-muted) !important;font-weight:700 !important;background:none !important;border:0 !important;box-shadow:none !important}
+
+/* Prompt */
+body.theme-videos textarea.form-control,body.theme-videos .photos-prompt,body.theme-videos input.form-control,body.theme-videos .pf-seed{
+  background:#0b0a10 !important;border:1px solid var(--nl-line) !important;border-radius:12px !important;color:var(--nl-text) !important;box-shadow:none !important}
+body.theme-videos textarea.form-control:focus,body.theme-videos .photos-prompt:focus{border-color:var(--nl-pink) !important;box-shadow:var(--nl-glow) !important}
+
+/* Reference slots */
+body.theme-videos .vid-ref-cell,body.theme-videos .pf-frame-box{border:1.5px dashed #3a3445 !important;border-radius:12px !important;background:#0b0a10 !important;box-shadow:none !important;background-image:none !important}
+body.theme-videos .vid-ref-plus{background:transparent !important;border:0 !important;color:var(--nl-muted) !important;box-shadow:none !important}
+
+/* Chips (length, shape, resolution, look, sound) */
+body.theme-videos .style-chip{border:1px solid var(--nl-line) !important;background:#0e0d14 !important;border-radius:999px !important;color:var(--nl-text) !important;font-weight:600 !important;font-size:13px !important;box-shadow:none !important;text-transform:none !important;letter-spacing:0 !important}
+body.theme-videos .style-chip.active{border-color:var(--nl-pink) !important;background:rgba(255,45,149,.16) !important;color:#fff !important}
+
+/* Model tiers */
+body.theme-videos .pf-pm-tier-label{font-size:11px !important;letter-spacing:.18em !important;color:var(--nl-violet) !important;text-transform:uppercase !important}
+body.theme-videos .style-chip.pf-pm{border-radius:12px !important;text-align:left !important;padding:10px 12px !important}
+body.theme-videos .style-chip.pf-pm.active{background:linear-gradient(135deg,rgba(255,45,149,.18),rgba(139,92,246,.12)) !important;box-shadow:var(--nl-glow) !important}
+body.theme-videos .pf-pm-price{color:var(--nl-muted) !important}
+body.theme-videos .style-chip.pf-pm.active .pf-pm-price{color:#ffd1e6 !important}
+
+/* Buttons */
+body.theme-videos .generate-btn,body.theme-videos .photos-gen-btn,body.theme-videos .btn-accent{
+  border:0 !important;border-radius:14px !important;font-weight:900 !important;color:#fff !important;
+  background:linear-gradient(135deg,var(--nl-pink),var(--nl-pink2) 60%,var(--nl-violet)) !important;box-shadow:0 10px 40px rgba(255,45,149,.35) !important;text-transform:none !important;letter-spacing:0 !important}
+body.theme-videos .generate-btn:disabled,body.theme-videos .photos-gen-btn:disabled{opacity:.55 !important;box-shadow:none !important}
+body.theme-videos .btn-outline-accent,body.theme-videos .vid-clear-btn,body.theme-videos .lib-icon-btn{
+  border:1px solid var(--nl-line) !important;background:#0e0d14 !important;color:var(--nl-text) !important;border-radius:10px !important;box-shadow:none !important}
+body.theme-videos .credit-note,body.theme-videos .pf-fine{color:var(--nl-muted) !important}
+body.theme-videos .gen-error{color:#ff8fb8 !important}
+
+/* Stronger: the old boxes draw a pink outline and grid through extra layers. */
+body.theme-videos .videos-board .photos-col,
+body.theme-videos .photos-board .photos-col{border:1px solid var(--nl-line) !important;outline:0 !important;box-shadow:none !important;
+  background:linear-gradient(180deg,var(--nl-panel2),var(--nl-panel)) !important}
+body.theme-videos .photos-col::before,body.theme-videos .photos-col::after,
+body.theme-videos .vid-ref-cell::before,body.theme-videos .vid-ref-cell::after,
+body.theme-videos .vid-prompt-wrap::before,body.theme-videos .vid-prompt-wrap::after{display:none !important}
+body.theme-videos .vid-ref-cell,body.theme-videos .ref-cell-inner{background:#0b0a10 !important;background-image:none !important}
+body.theme-videos .ref-cell-mark{display:block;text-align:left}
+body.theme-videos .photos-col .ref-cell-mark,body.theme-videos .photos-col > .photos-adv-label{border:0 !important;background:none !important;padding:0 !important;text-align:left}
